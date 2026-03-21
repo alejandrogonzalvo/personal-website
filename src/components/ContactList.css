@@ -114,82 +114,96 @@
     /* Drop shadow at the bottom */
 }
 
-/* Mobile responsive adjustments - Clean List View */
+/* Mobile: full-width icon + label rows */
 @media (max-width: 600px) {
     .contact-list {
-        justify-content: center;
-        align-items: center;
-        gap: 3rem;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
         width: 100%;
-        max-width: 100%;
-        margin: 0;
-        /* Let parent gap handle spacing */
         padding: 0;
-        padding-inline-start: 0;
-        /* Strict reset */
-        left: 0;
-        right: 0;
+        margin: 0;
     }
 
     .contact-item-li {
-        transform: none;
-        width: auto;
-        /* Allow auto width */
-        max-width: none;
+        width: 100%;
         height: auto;
         margin: 0;
-        display: block;
+        transform: none;
+        list-style: none;
     }
 
     .contact-link {
         display: flex;
-        justify-content: center;
         align-items: center;
-        padding: 0.5rem;
+        gap: 1rem;
+        padding: 0.875rem 1.25rem;
+        width: 100%;
+        box-sizing: border-box;
         text-decoration: none;
-        color: var(--text-secondary);
-        transition: all 0.2s ease;
+        color: var(--text-primary);
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        transition: border-color 0.2s ease, background 0.2s ease;
     }
 
-    /* Hide the 3D layers */
+    .contact-link:active {
+        border-color: rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Hide the 3D stacking layers, keep only icon-container */
     .contact-link span:not(.text):not(.icon-container) {
         display: none !important;
     }
 
-    /* Reset icon container */
     .contact-link .icon-container {
         position: static;
         display: flex !important;
         justify-content: center;
         align-items: center;
-        width: 48px;
-        /* Slightly larger touch target */
-        height: 48px;
-        min-width: 48px;
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
         background: transparent !important;
         color: var(--text-secondary);
-        font-size: 2rem !important;
-        /* Larger icon size */
+        font-size: 1.5rem !important;
         transform: none !important;
         box-shadow: none !important;
         opacity: 1 !important;
-        transition: color 0.2s ease, transform 0.2s ease;
+        transition: color 0.2s ease;
+        flex-shrink: 0;
     }
 
-    /* Hide text styling */
+    .contact-link:active .icon-container {
+        color: var(--accent-color);
+    }
+
     .contact-link .text {
-        display: none !important;
-    }
-
-    /* Hover/Active effects for mobile */
-    .contact-link:active .icon-container,
-    .contact-link:hover .icon-container {
+        display: block !important;
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 1rem;
+        font-weight: 500;
         color: var(--text-primary);
-        transform: scale(1.1) !important;
-        /* Subtle scale up */
+        position: static;
+        transform: none;
+        text-shadow: none;
     }
 
-    /* Disable the complex hover effects from desktop */
+    /* Arrow — scoped inside media query to avoid any desktop regression */
+    .contact-link::after {
+        content: "→";
+        color: var(--text-secondary);
+        flex-shrink: 0;
+        font-size: 1rem;
+    }
+
+    /* Disable desktop cascade hover effects on mobile */
     .contact-item-li:has(span:not(.text):hover) .text,
     .contact-item-li:has(span:not(.text):hover) .icon-container {
         transform: none;
