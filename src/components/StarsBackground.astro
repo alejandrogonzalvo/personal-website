@@ -25,7 +25,10 @@
 
   const stars: Star[] = [];
   const temporaryStars: Star[] = []; // Array for click-generated stars
-  const numStars = 150; // Adjust for density
+
+  function getNumStars() {
+    return window.innerWidth < 640 ? 60 : 150;
+  }
   
   // Mouse state
   let mouse = { x: -9999, y: -9999 };
@@ -141,7 +144,7 @@
 
   function initStars() {
     stars.length = 0;
-    for (let i = 0; i < numStars; i++) {
+    for (let i = 0; i < getNumStars(); i++) {
       stars.push(new Star());
     }
   }
