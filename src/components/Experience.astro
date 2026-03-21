@@ -277,4 +277,46 @@ const volunteering = [
     opacity: 0.3;
     position: relative;
   }
+
+  @media (max-width: 640px) {
+    .timeline {
+      margin-left: -0.5rem;
+    }
+
+    .header-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.25rem;
+      margin-left: -1.5rem;
+    }
+
+    .date {
+      margin-left: 0;
+      font-size: 1rem;
+    }
+
+    .timeline-item h3 {
+      font-size: 1.3rem;
+    }
+
+    .company {
+      font-size: 1.2rem;
+      margin-left: -1.5rem;
+    }
+
+    .points {
+      margin-left: -3rem;
+    }
+
+    .points li {
+      padding-left: 1.25rem;
+      font-size: 1.1rem;
+    }
+
+    .points li::before {
+      width: 1rem;
+      text-align: center;
+      transform: translateX(-50%);
+    }
+  }
 </style>
