@@ -90,41 +90,14 @@ import StarsBackground from '../components/StarsBackground.astro';
             font-size: 2rem;
             margin: 0;
         }
-        .contact-item {
-            font-size: 1rem;
-            padding: 0.25rem;
-        }
-        .contact-list {
-            margin: 0; /* Let gap handle it */
-        }
         .center-container {
-            align-items: center; 
-            gap: 3rem; /* Slightly tighter on mobile if needed, or keep 4rem */
+            width: 100%;
+            max-width: min(400px, 100%);
+            padding: 0 1.5rem;
+            align-items: center;
+            gap: 3rem;
+            box-sizing: border-box;
         }
-            align-items: flex-start; /* Keep list left-aligned on mobile? 
-                                        User said "Center" generally. 
-                                        Let's stick to center-container align-items: center for icon+text block?
-                                        But icon+text looks best if start-aligned relative to each other.
-                                        "fit-content" container is centered. 
-                                        Inside it, if we center, the rows might zigzag if lengths vary.
-                                        But we want the block centered. 
-                                        Let's keep items flex-start within the fit-content container.
-                                        Wait, "Center and a bit down get in touch".
-                                        If I center `h1` in `center-container` (which is `fit-content` and holds the list),
-                                        and `center-container` is centered in `main`.
-                                        The list sets the width of `center-container`.
-                                        So `h1` centered means centered relative to the list width. This is correct.
-                                     */
-             align-items: center; /* Enforce centering */
-        }
-        
-        /* Ensure list itself is not centered items if we want icon alignment */
-        /* .contact-list is inside .center-container. 
-           .contact-list has align-items: flex-start. 
-           So rows align left relative to the list block.
-           The list block is inside `center-container`.
-           If `center-container` aligns center, the list block is centered.
-           This works. */
     }
     
     @media (max-height: 700px) {
