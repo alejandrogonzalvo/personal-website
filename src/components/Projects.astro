@@ -96,6 +96,10 @@ const getTechColor = (tech) => {
 
 <script>
     const cards = document.querySelectorAll('.project-item');
+    const isMobile = window.matchMedia('(pointer: coarse)').matches;
+    let lastScrollY = window.scrollY;
+    let scrollDelta = 0;
+    const allFrames: number[] = [];
 
     cards.forEach(card => {
         const block = card.querySelector('.block');
