@@ -100,6 +100,7 @@ const getTechColor = (tech) => {
     let lastScrollY = window.scrollY;
     let scrollDelta = 0;
     const allFrames: number[] = [];
+    const allUpdates: (() => void)[] = [];
 
     if (isMobile) {
         // Write scrollDelta synchronously on scroll (guaranteed before next rAF)
@@ -126,6 +127,7 @@ const getTechColor = (tech) => {
             } else {
                 decayFrame = requestAnimationFrame(decayDelta);
                 allFrames[0] = decayFrame;
+                allUpdates.forEach(u => u());
             }
         });
     }
@@ -219,6 +221,8 @@ const getTechColor = (tech) => {
             animationFrame = requestAnimationFrame(update);
             if (isMobile) allFrames[cardIdx] = animationFrame;
         };
+
+        if (isMobile) allUpdates[cardIdx] = update;
 
         update();
     });
