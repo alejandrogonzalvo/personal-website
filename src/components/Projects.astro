@@ -130,75 +130,94 @@ const getTechColor = (tech) => {
         });
     }
 
+    let cardIndex = 0;
     cards.forEach(card => {
+        const cardIdx = ++cardIndex;
         const block = card.querySelector('.block');
         const circleLight = card.querySelector('.circleLight');
-        
+
         // State for this specific card
         let mouse = { x: 0, y: 0 };
-        // We now track target values and current interpolated values for smooth physics
         let target = { x: 0, y: 0, scale: 1, z: 0 };
         let current = { cx: 0, cy: 0, scale: 1, z: 0 };
         let isHovering = false;
-        let animationFrame;
+        let animationFrame: number;
 
-        // Mouse Move
-        card.addEventListener('mousemove', (e) => {
-            isHovering = true;
-            const rect = card.getBoundingClientRect();
-            // Calculate mouse position relative to card center
-            target.x = (e.clientX - rect.left) - rect.width / 2;
-            target.y = (e.clientY - rect.top) - rect.height / 2;
-            
-            // Set target "pop" state
-            target.scale = 1.08;
-            target.z = 20;
+        if (!isMobile) {
+            // Mouse Move — desktop only
+            (card as HTMLElement).addEventListener('mousemove', (e: MouseEvent) => {
+                isHovering = true;
+                const rect = card.getBoundingClientRect();
+                target.x = (e.clientX - rect.left) - rect.width / 2;
+                target.y = (e.clientY - rect.top) - rect.height / 2;
+                target.scale = 1.08;
+                target.z = 20;
 
-            // Simple diffuse light following cursor
-            if (circleLight) {
-                 const lightX = e.clientX - rect.left;
-                 const lightY = e.clientY - rect.top;
-                 (circleLight as HTMLElement).style.background = `radial-gradient(circle at ${lightX}px ${lightY}px, rgba(255,255,255,0.15), transparent 300px)`;
-                 (circleLight as HTMLElement).style.opacity = '1';
-            }
-        });
+                if (circleLight) {
+                    const lightX = e.clientX - rect.left;
+                    const lightY = e.clientY - rect.top;
+                    (circleLight as HTMLElement).style.background = `radial-gradient(circle at ${lightX}px ${lightY}px, rgba(255,255,255,0.15), transparent 300px)`;
+                    (circleLight as HTMLElement).style.opacity = '1';
+                }
+            });
 
-        // Mouse Leave
-        card.addEventListener('mouseleave', () => {
-            isHovering = false;
-            // Reset targets to resting state
-            target.x = 0;
-            target.y = 0;
-            target.scale = 1;
-            target.z = 0;
-            
-            if (circleLight) {
-                (circleLight as HTMLElement).style.opacity = '0';
-            }
-        });
+            // Mouse Leave — desktop only
+            (card as HTMLElement).addEventListener('mouseleave', () => {
+                isHovering = false;
+                target.x = 0;
+                target.y = 0;
+                target.scale = 1;
+                target.z = 0;
+
+                if (circleLight) {
+                    (circleLight as HTMLElement).style.opacity = '0';
+                }
+            });
+        }
 
         // Animation Loop (per card)
         const update = () => {
-             // Smoothly interpolate current values towards target
-             // The divider (10) controls the "weight" or slowness of the transition
+            if (isMobile) {
+                // Tilt: driven by scroll speed (scrollDelta written by scroll listener, decayed by decayDelta — read-only here)
+                target.x = 0;
+                target.y = scrollDelta * 3; // max ~9° at ±60px/frame cap
+
+                // Shine: driven by card's position in viewport
+                if (circleLight) {
+                    const rect = card.getBoundingClientRect();
+                    const isVisible = rect.top < window.innerHeight && rect.bottom > 0;
+                    if (isVisible) {
+                        const relY = (rect.top + rect.height / 2) - window.innerHeight / 2;
+                        const lightY = Math.max(0, Math.min(rect.height, rect.height / 2 - relY * 0.5));
+                        const lightX = rect.width / 2;
+                        const opacity = Math.min(Math.abs(scrollDelta) / 10, 1);
+                        (circleLight as HTMLElement).style.background = `radial-gradient(circle at ${lightX}px ${lightY}px, rgba(255,255,255,0.15), transparent 300px)`;
+                        (circleLight as HTMLElement).style.opacity = String(opacity);
+                    } else {
+                        // Reset shine when card leaves viewport to avoid stale glow on re-entry
+                        (circleLight as HTMLElement).style.opacity = '0';
+                    }
+                }
+            }
+
+            // Physics interpolation — unchanged for both desktop and mobile
             current.cx += (target.x - current.cx) / 10;
             current.cy += (target.y - current.cy) / 10;
             current.scale += (target.scale - current.scale) / 10;
             current.z += (target.z - current.z) / 10;
 
             if (block) {
-                 // Apply the interpolated values every frame
-                 // This handles both the "hover in" smooth pop and "hover out" smooth reset
-                 (block as HTMLElement).style.transform = `
-                    scale(${current.scale}) 
-                    translate(${current.cx * 0.05}px, ${current.cy * 0.05}px) 
+                (block as HTMLElement).style.transform = `
+                    scale(${current.scale})
+                    translate(${current.cx * 0.05}px, ${current.cy * 0.05}px)
                     translateZ(${current.z}px)
-                    rotateX(${current.cy * -0.05}deg) 
+                    rotateX(${current.cy * -0.05}deg)
                     rotateY(${current.cx * 0.05}deg)
                 `;
             }
 
             animationFrame = requestAnimationFrame(update);
+            if (isMobile) allFrames[cardIdx] = animationFrame;
         };
 
         update();
