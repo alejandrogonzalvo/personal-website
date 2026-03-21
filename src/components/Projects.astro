@@ -101,6 +101,35 @@ const getTechColor = (tech) => {
     let scrollDelta = 0;
     const allFrames: number[] = [];
 
+    if (isMobile) {
+        // Write scrollDelta synchronously on scroll (guaranteed before next rAF)
+        window.addEventListener('scroll', () => {
+            const current = window.scrollY;
+            scrollDelta = Math.max(-60, Math.min(60, current - lastScrollY));
+            lastScrollY = current;
+        }, { passive: true });
+
+        // Decay scrollDelta toward 0 exactly once per frame (not inside per-card loops)
+        let decayFrame: number;
+        const decayDelta = () => {
+            scrollDelta = Math.abs(scrollDelta) < 0.01 ? 0 : scrollDelta * 0.85;
+            decayFrame = requestAnimationFrame(decayDelta);
+            allFrames[0] = decayFrame;
+        };
+        decayFrame = requestAnimationFrame(decayDelta);
+        allFrames[0] = decayFrame;
+
+        // Batch-cancel all rAF loops when tab is hidden; restart decayDelta on show
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                allFrames.forEach(f => cancelAnimationFrame(f));
+            } else {
+                decayFrame = requestAnimationFrame(decayDelta);
+                allFrames[0] = decayFrame;
+            }
+        });
+    }
+
     cards.forEach(card => {
         const block = card.querySelector('.block');
         const circleLight = card.querySelector('.circleLight');
