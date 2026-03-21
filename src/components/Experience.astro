@@ -1,6 +1,4 @@
 ---
-import Section from './Section.astro';
-
 const professional = [
   {
     company: "CERN",
@@ -52,7 +50,7 @@ const volunteering = [
     location: "Europe (Remote)",
     points: [
       "Co-organized international event in Zurich, managing jury recruitment, deadlines, and technical feasibility assessments.",
-      "Created and defined criteria for ’Sense & Control’ award, evaluating vehicle software design, communication protocols, and sensor integration."
+      "Created and defined criteria for 'Sense & Control' award, evaluating vehicle software design, communication protocols, and sensor integration."
     ]
   },
   {
@@ -67,200 +65,159 @@ const volunteering = [
     ]
   }
 ];
+
+const getYear = (date: string) => {
+  const match = date.match(/\d{4}/);
+  return match ? match[0] : '';
+};
 ---
 
-<Section class="experience">
+<section class="experience" id="experience">
   <h2>Experience</h2>
-  
-  <div class="timeline">
-    <h3 class="subsection-title scroll-animate">Professional</h3>
+
+  <h3 class="subsection-title">Professional</h3>
+  <div class="grid">
     {professional.map(item => (
-      <div class="timeline-item">
-        <div class="timeline-content">
-          <div class="timeline-header">
-            <div class="header-row">
-              <h3>{item.role}</h3>
-              <span class="date">{item.date}</span>
-            </div>
-            <span class="company">{item.company}</span>
-          </div>
-          <ul class="points">
-            {item.points.map(point => (
-              <li>{point}</li>
-            ))}
-          </ul>
+      <div class="exp-card">
+        <div class="card-header">
+          <h3>{item.role}</h3>
+          <span class="badge">{getYear(item.date)}</span>
         </div>
-      </div>
-    ))}
-
-    <div class="timeline-separator scroll-animate"></div>
-
-    <h3 class="subsection-title scroll-animate">Student Associations</h3>
-    {volunteering.map(item => (
-      <div class="timeline-item">
-        <div class="timeline-content">
-          <div class="timeline-header">
-            <div class="header-row">
-              <h3>{item.role}</h3>
-              <span class="date">{item.date}</span>
-            </div>
-            <span class="company">{item.company}</span>
-          </div>
-          <ul class="points">
-            {item.points.map(point => (
-              <li>{point}</li>
-            ))}
-          </ul>
+        <span class="company">{item.company}</span>
+        <div class="card-separator"></div>
+        <ul class="points">
+          {item.points.map(point => (
+            <li>{point}</li>
+          ))}
+        </ul>
+        <div class="card-footer">
+          <span class="location">{item.location}</span>
+          <span class="date">{item.date}</span>
         </div>
       </div>
     ))}
   </div>
-</Section>
 
-<script>
-  import { ANIMATION_ROOT_MARGIN } from '../config';
-
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
-      } else {
-        entry.target.classList.remove('visible');
-      }
-    });
-  }, {
-    threshold: 0.1,
-    rootMargin: ANIMATION_ROOT_MARGIN
-  });
-
-  document.querySelectorAll('.timeline-item, .scroll-animate').forEach((item) => {
-    observer.observe(item);
-  });
-</script>
+  <h3 class="subsection-title">Student Associations</h3>
+  <div class="grid">
+    {volunteering.map(item => (
+      <div class="exp-card">
+        <div class="card-header">
+          <h3>{item.role}</h3>
+          <span class="badge">{getYear(item.date)}</span>
+        </div>
+        <span class="company">{item.company}</span>
+        <div class="card-separator"></div>
+        <ul class="points">
+          {item.points.map(point => (
+            <li>{point}</li>
+          ))}
+        </ul>
+        <div class="card-footer">
+          <span class="location">{item.location}</span>
+          <span class="date">{item.date}</span>
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
 
 <style>
+  .experience {
+    position: relative;
+    z-index: 2;
+    background: transparent;
+    padding: 4rem 2rem;
+  }
+
   h2 {
-    font-size: 3rem;
-    margin-bottom: 3rem;
+    font-size: 2.5rem;
+    margin-bottom: 2rem;
+    text-align: center;
   }
-  
+
   .subsection-title {
-    font-size: 2rem;
-    color: var(--accent-color);
-    margin: 3rem 0 2.5rem 0;
-    padding-left: 2rem;
-    /* Removed opacity to match the dots color exactly */
-  }
-  
-  /* Shared Scroll Animation */
-  .scroll-animate {
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 0.6s ease-out, transform 0.6s ease-out;
-  }
-  .scroll-animate.visible {
-      opacity: 1;
-      transform: translateY(0);
+    font-size: 1.5rem;
+    margin: 2rem 0 1.5rem;
+    text-align: center;
   }
 
-  .timeline {
-    position: relative;
-    padding-left: 0.5rem;
-  }
-  
-  /* Continuous line */
-  .timeline::before {
-     content: '';
-     position: absolute;
-     left: 0.5rem;
-     top: 0;
-     bottom: 0;
-     width: 2px;
-     background: var(--surface-color);
-     z-index: 0;
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 25%);
+    justify-content: center;
+    gap: 2rem;
+    margin: 0 auto;
+    padding: 1rem;
   }
 
-  .timeline-item {
-    position: relative;
-    margin-bottom: 4rem;
-    padding-left: 3rem;
-    
-    /* Animation initial state */
-    opacity: 0;
-    transform: translateY(20px);
-    transition: opacity 0.6s ease-out, transform 0.6s ease-out;
-  }
-  
-  /* Add delay as requested */
-  .timeline-item.visible {
-    opacity: 1;
-    transform: translateY(0);
-    transition-delay: 0.2s; /* Delay for fade in */
-  }
-
-  /* Revert to dots using ::before */
-  .timeline-item::before {
-    content: '';
-    position: absolute;
-    left: 0; /* Center aligned with the line (relative to padding-box of .timeline-item which starts at 0.5rem in .timeline) */
-    top: 0.7rem;
-    width: 1rem;
-    height: 1rem;
-    background: var(--accent-color);
-    border-radius: 50%;
-    z-index: 1;
-    transform: translateX(-50%);
-    box-shadow: 0 0 0 4px var(--background-color); /* Spacing from line */
-  }
-
-  .timeline-header {
-    margin-bottom: 1rem;
+  .exp-card {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    background: #1a1a1f;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    padding: 1.5rem;
+    transition: border-color 0.3s, box-shadow 0.3s;
   }
 
-  .header-row {
+  .exp-card:hover {
+    border-color: rgba(255, 255, 255, 0.2);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  }
+
+  .card-header {
     display: flex;
     justify-content: space-between;
-    align-items: baseline;
-    width: 100%;
+    align-items: center;
   }
 
-  h3 {
-    font-size: 1.75rem;
-    font-weight: 600;
+  .card-header h3 {
     margin: 0;
-    line-height: 1.2;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--text-primary, #e6edf3);
+  }
+
+  .badge {
+    font-size: 0.75rem;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    border: 1px solid;
+    white-space: nowrap;
+    color: #93c5fd;
+    border-color: rgba(147, 197, 253, 0.3);
+    background: rgba(147, 197, 253, 0.15);
   }
 
   .company {
-    color: var(--accent-color);
-    font-weight: 400;
-    font-size: 1.5rem;
+    color: var(--text-secondary);
+    font-size: 1.2rem;
+    margin-top: 0.25rem;
   }
 
-  .date {
-    font-size: 1.1rem;
-    color: var(--text-secondary);
-    white-space: nowrap;
-    margin-left: 1rem;
+  .card-separator {
+    height: 1px;
+    background: rgba(255, 255, 255, 0.08);
+    margin: 1rem 0;
   }
 
   .points {
     list-style: none;
-    margin: 1rem 0 0 0;
+    margin: 0;
     padding: 0;
+    flex: 1;
   }
 
   .points li {
     position: relative;
-    padding-left: 1.5rem;
+    padding-left: 1rem;
     margin-bottom: 0.5rem;
     color: var(--text-secondary);
-    font-size: 1.25rem;
+    font-size: 1.1rem;
     line-height: 1.6;
-    text-align: justify;
   }
 
   .points li::before {
@@ -271,53 +228,30 @@ const volunteering = [
     font-weight: bold;
   }
 
-  .timeline-separator {
-    border-top: 2px dashed var(--text-secondary); /* Small lines, more visible color */
-    margin: 2rem 0 2rem 2rem; /* Indent to match content */
-    opacity: 0.3;
-    position: relative;
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto;
+    padding-top: 1rem;
+    font-size: 1rem;
+    color: var(--text-secondary);
+    opacity: 0.7;
   }
 
-  @media (max-width: 640px) {
-    .timeline {
-      margin-left: -0.5rem;
-    }
+  .location {
+    font-style: italic;
+  }
 
-    .header-row {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 0.25rem;
-      margin-left: -1.5rem;
+  @media (max-width: 1024px) {
+    .experience {
+      padding: 2rem 0;
     }
-
-    .date {
-      margin-left: 0;
-      font-size: 1rem;
-    }
-
-    .timeline-item h3 {
-      font-size: 1.3rem;
-    }
-
-    .company {
-      font-size: 1.2rem;
-      margin-left: -1.5rem;
-    }
-
-    .points {
-      margin-left: -3rem;
-    }
-
-    .points li {
-      padding-left: 1.25rem;
-      font-size: 1.1rem;
-      text-align: left;
-    }
-
-    .points li::before {
-      width: 1rem;
-      text-align: center;
-      transform: translateX(-50%);
+    .grid {
+      grid-template-columns: 95%;
+      justify-content: center;
+      gap: 1.5rem;
+      padding: 0;
     }
   }
 </style>

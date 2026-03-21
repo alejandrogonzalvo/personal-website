@@ -25,3 +25,4 @@ pnpm-debug.log*
 
 auto_pull.log
 .worktrees/
+.superpowers/

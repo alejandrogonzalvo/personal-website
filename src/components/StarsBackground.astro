@@ -44,7 +44,7 @@
       // 1. Exclusion Logic
       const target = e.target as HTMLElement;
       const excludeTags = ['A', 'BUTTON', 'INPUT', 'TEXTAREA', 'SELECT', 'VIDEO', 'IMG', 'svg', 'path'];
-      const closestInteractive = target.closest('a, button, .hero-card, .project-item, .contact-link, .back-link, #name-typewriter, #role-typewriter');
+      const closestInteractive = target.closest('a, button, .hero-card, .project-card, .contact-link, .back-link');
       
       if (closestInteractive || excludeTags.includes(target.tagName)) {
           return;
@@ -149,7 +149,7 @@
     }
   }
 
-  let cardElements = document.querySelectorAll('.hero-card, .project-item, .contact-link, .back-link, .center-container h1');
+  let cardElements = document.querySelectorAll('.hero-card, .project-card, .contact-link, .back-link, .center-container h1');
   
   function animate() {
     if (!ctx) return;
@@ -170,7 +170,7 @@
 
     // 2. Cards & Elements
     if (cardElements.length === 0) {
-        cardElements = document.querySelectorAll('.hero-card, .project-item, .contact-link, .back-link, .center-container h1');
+        cardElements = document.querySelectorAll('.hero-card, .project-card, .contact-link, .back-link, .center-container h1');
     }
 
     cardElements.forEach(el => {
