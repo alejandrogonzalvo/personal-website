@@ -159,7 +159,7 @@ import StarsBackground from './StarsBackground.astro';
 
   const roleTw = new Typewriter(roleEl, {
       delay: 50,
-      loop: true,
+      loop: false,
       autoStart: false,
       cursor: '|'
   });
@@ -168,27 +168,10 @@ import StarsBackground from './StarsBackground.astro';
   roleTw
       .typeString('Software Engineer')
       .callFunction(() => {
-          // First string finished. Wait 0.5s then show buttons.
-          // In visited mode this is redundant but harmless as they are already visible
+          const cursor = roleEl.querySelector('.Typewriter__cursor') as HTMLElement;
+          if (cursor) cursor.style.display = 'none';
           setTimeout(showButtons, 100);
-      })
-      .pauseFor(1500)
-      .deleteAll()
-      .typeString('Full Stack Developer')
-      .pauseFor(1500)
-      .deleteAll()
-      .typeString('CERN Alumnus')
-      .pauseFor(1500)
-      .deleteAll()
-      .typeString('Quantum Researcher')
-      .pauseFor(1500)
-      .deleteAll()
-      .typeString('Triathlete')
-      .pauseFor(1500)
-      .deleteAll()
-      .typeString('Gamer')
-      .pauseFor(1500)
-      .deleteAll();
+      });
 
 
 
