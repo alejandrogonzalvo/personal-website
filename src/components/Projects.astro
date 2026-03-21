@@ -182,7 +182,7 @@ const getTechColor = (tech) => {
             if (isMobile) {
                 // Tilt: driven by scroll speed (scrollDelta written by scroll listener, decayed by decayDelta — read-only here)
                 target.x = 0;
-                target.y = scrollDelta * 3; // max ~9° at ±60px/frame cap
+                target.y = scrollDelta * 8; // ~6° at typical scroll speed (~15px/frame)
 
                 // Shine: driven by card's position in viewport
                 if (circleLight) {
@@ -192,9 +192,8 @@ const getTechColor = (tech) => {
                         const relY = (rect.top + rect.height / 2) - window.innerHeight / 2;
                         const lightY = Math.max(0, Math.min(rect.height, rect.height / 2 - relY * 0.5));
                         const lightX = rect.width / 2;
-                        const opacity = Math.min(Math.abs(scrollDelta) / 10, 1);
                         (circleLight as HTMLElement).style.background = `radial-gradient(circle at ${lightX}px ${lightY}px, rgba(255,255,255,0.15), transparent 300px)`;
-                        (circleLight as HTMLElement).style.opacity = String(opacity);
+                        (circleLight as HTMLElement).style.opacity = '1';
                     } else {
                         // Reset shine when card leaves viewport to avoid stale glow on re-entry
                         (circleLight as HTMLElement).style.opacity = '0';
