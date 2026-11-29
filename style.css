@@ -117,6 +117,42 @@ pre code {
   padding: 0;
 }
 
+.intro {
+  margin-bottom: 3rem;
+}
+
+.intro h1 {
+  margin-bottom: 1rem;
+}
+
+.copy-email {
+  appearance: none;
+  border: none;
+  border-bottom: 1px dashed var(--muted);
+  background: var(--code-bg);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.84em;
+  padding: 0.1em 0.38em;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.copy-email:hover {
+  border-bottom-color: var(--link);
+  color: var(--link);
+}
+
+.copy-status {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.writing h2 {
+  margin-top: 0;
+}
+
 ul.post-list {
   list-style: none;
   padding: 0;
