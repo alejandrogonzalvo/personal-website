@@ -5,6 +5,16 @@
   --border: #e4e4e7;
   --code-bg: #f4f4f5;
   --link: #2563eb;
+  --font-body: "Literata", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --body-size: 17.5px;
+  --body-lh: 1.72;
+}
+
+html[data-font="newsreader"] {
+  --font-body: "Newsreader", Georgia, serif;
+  --body-size: 19px;
+  --body-lh: 1.66;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -27,9 +37,10 @@ body {
   padding: 3rem 1.25rem 5rem;
   background: var(--bg);
   color: var(--fg);
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-  font-size: 17px;
-  line-height: 1.7;
+  font-family: var(--font-body);
+  font-size: var(--body-size);
+  line-height: var(--body-lh);
+  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -45,8 +56,48 @@ header.site-nav {
   border-bottom: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  font-size: 0.95rem;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.font-toggle {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.font-toggle button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  padding: 0.22rem 0.55rem;
+  border-radius: 4px;
+  cursor: pointer;
+  line-height: 1.3;
+}
+
+.font-toggle button[aria-pressed="true"] {
+  background: var(--code-bg);
+  color: var(--fg);
+  font-weight: 500;
+}
+
+.font-toggle button:hover:not([aria-pressed="true"]) {
+  color: var(--fg);
 }
 
 a {
@@ -59,7 +110,7 @@ a:hover {
 }
 
 h1 {
-  font-size: 1.9rem;
+  font-size: 1.95rem;
   line-height: 1.25;
   letter-spacing: -0.02em;
   margin: 0 0 0.5rem;
@@ -72,7 +123,7 @@ h2 {
 
 .meta {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   margin-bottom: 2rem;
 }
 
@@ -92,8 +143,8 @@ blockquote p:last-child {
 }
 
 code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.88em;
+  font-family: var(--font-mono);
+  font-size: 0.84em;
   background: var(--code-bg);
   padding: 0.12em 0.38em;
   border-radius: 4px;
@@ -105,7 +156,7 @@ pre {
   border-radius: 6px;
   padding: 0.9rem 1rem;
   overflow-x: auto;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   line-height: 1.5;
 }
 
@@ -131,8 +182,8 @@ ul.post-list li {
 
 ul.post-list time {
   color: var(--muted);
-  font-size: 0.88rem;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.84rem;
+  font-family: var(--font-mono);
   white-space: nowrap;
 }
 
