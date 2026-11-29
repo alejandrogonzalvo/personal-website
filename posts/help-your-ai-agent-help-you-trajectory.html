@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Optimisation Trajectory — Help Your AI Agent Help You</title>
+  <link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <strong><a href="../index.html" style="color: inherit;">Notes</a></strong>
+    <a href="help-your-ai-agent-help-you.html">← Back to post</a>
+  </header>
+
+  <main>
+    <article>
+      <h1>7-Round Optimisation Trajectory</h1>
+      <div class="meta">Companion log for <a href="help-your-ai-agent-help-you.html">Help Your AI Agent Help You</a></div>
+
+      <p>Each round tested a hidden, evolving rule set on real LLM outputs across coding fixes, data exploration, architecture comparisons, and unfamiliar technical explanations.</p>
+
+      <section class="round">
+        <h2>Round 1 — Baseline critique</h2>
+        <p><strong>Input:</strong> Three unfiltered responses: flaky CI fix (268 words), A/B test readout (413 words), and a queue architecture comparison (1,697 words).</p>
+        <blockquote>
+          <p>User rewrite of Case 1 (268w → 37w): "Fixed both. 1. async fulfillment: There was a race condition between redis streams and the postgres assertion. I added time.sleep(2.0). 2. This is a real bug. I marked the test flaky to fix it in another PR."</p>
+          <p>Feedback: "Do not suggest next action, I know it. Give me the necessary info, if I want more I will ask you to go deeper. Do not give me info I did not ask you for."</p>
+        </blockquote>
+        <p><strong>Principle extracted:</strong> Pull-based depth, no unsolicited next-step menus, and no extra details unless asked.</p>
+      </section>
+
+      <section class="round">
+        <h2>Round 2 — Working memory and code previews</h2>
+        <p><strong>Output change:</strong> 268w → 102w, 413w → 139w, 1,697w → 345w.</p>
+        <blockquote>
+          <p>Feedback on abstract prose describing a code fix: "Insert a small preview of the code diff for me to understand, or don't mention implementation at all."</p>
+          <p>Feedback on <code>(day 4 of 14, n = 31,480)</code> and <code>(2,000/s burst)</code>: "99% of times parentheses obfuscate the main thread. A human has limited context in their head. Also the user already mentioned this so you don't need to repeat it."</p>
+        </blockquote>
+        <p><strong>Principles extracted:</strong> Never echo user-supplied numbers. Avoid parenthetical detours and nested clauses. Show a tiny diff preview or stay high-level instead of paraphrasing code in prose.</p>
+      </section>
+
+      <section class="round">
+        <h2>Round 3 — Plain language and concept splicing</h2>
+        <p><strong>Output change:</strong> Parentheses dropped to zero across all five test cases, including two unseen domains (Postgres MVCC and an auth RFC synthesis).</p>
+        <blockquote>
+          <p>Feedback on A/B readout: "Too technical due to not expertise in the topic. Where possible use the simplest possible explanation and avoid using jargon."</p>
+          <p>Feedback on <code>...until no active snapshot can see them, and autovacuum only reclaims tuples older than the global OldestXmin horizon</code>: "You explained one concept, then added an 'and' explaining another concept. A human would not add an 'and' here."</p>
+        </blockquote>
+        <p><strong>Principles extracted:</strong> Write for a smart generalist without unnecessary jargon. Keep one concept per sentence without splicing thoughts via <code>, and</code> or <code>, which</code>.</p>
+      </section>
+
+      <section class="round">
+        <h2>Round 4 — Real diff preview and walls of prose</h2>
+        <p><strong>Output change:</strong> Feeding the real <code>git diff</code> produced a clean 10-line diff plus 3 short risk sentences. Plain-language A/B readout removed all statistical jargon.</p>
+        <blockquote>
+          <p>Feedback on a 457-word prompt-caching explanation: "While the response is brief and quite good, it is hard for someone who is new to a topic to read the wall of text. Diagrams, simplifications, or other resources educators use might help."</p>
+        </blockquote>
+        <p><strong>Principle extracted:</strong> Break unfamiliar explanations into small blocks and allow lightweight visuals when helpful.</p>
+      </section>
+
+      <section class="round">
+        <h2>Round 5 — Catching overfitting and testing deep-on-demand</h2>
+        <p><strong>Output change:</strong> The model added metaphors and ASCII diagrams to both knowledge queries.</p>
+        <blockquote>
+          <p>Feedback on "A session cookie is a coat-check ticket...": "I don't understand this metaphor at all. Now you are hard-settling the structure to satisfy my feedback. I wonder how the skill works once I ask for a deeper inspection."</p>
+        </blockquote>
+        <p><strong>Principles extracted:</strong> Never force metaphors or visuals; use tables or diagrams only when they beat plain words. Explicitly preserve full depth when the user asks to go deeper.</p>
+      </section>
+
+      <section class="round">
+        <h2>Round 6 — Pronouns, indirect clauses, and blog-style headings</h2>
+        <p><strong>Output change:</strong> Contrast test passed: a simple bug fix stayed at 80 words with a diff, while an explicit deep-dive request expanded cleanly to 922 words with a concurrency timeline.</p>
+        <blockquote>
+          <p>Feedback on <code>### How They Differ</code>: "LLMs use 'they' a lot. Name concrete things."</p>
+          <p>Feedback on <code>differ in where authentication state lives</code>: "You overuse 'where' and 'which' clauses. Be more direct."</p>
+          <p>Feedback on <code>### Why the race happens under READ COMMITTED</code>: "Why it doesn't work, where it breaks—a human would be simpler."</p>
+        </blockquote>
+        <p><strong>Principles extracted:</strong> Name concrete subjects instead of vague pronouns. Prefer direct subject-verb-object sentences over indirect relative clauses. Skip blog-style question headings for bare 1–3 word noun labels.</p>
+      </section>
+
+      <section class="round">
+        <h2>Round 7 — Unpacking dense noun stacks and reveal</h2>
+        <blockquote>
+          <p>Final tweak on <code>an opaque server-side session ID versus a self-contained signed token</code>: "This phrase is very loaded for explanation. Apply a small fix, and show me."</p>
+        </blockquote>
+        <p><strong>Principle extracted:</strong> Unpack modifier-stacked labels into plain actions describing what things actually do.</p>
+      </section>
+
+      <section class="round">
+        <h2>Final Result: <code>/no-bullshit</code></h2>
+        <details open>
+          <summary>View final rule set</summary>
+          <pre><code>Answer the user's prompt with minimum cognitive load and a neutral voice. Apply these same principles when asked to rewrite or condense text.
+
+Core Principles:
+- Match depth to intent: Be concise by default, giving only the core answer, tradeoffs, and genuine blockers or shortcuts. When the user explicitly asks to go deeper, give full depth on that exact topic without cutting substance.
+- Net-new signal only: Never repeat context, constraints, or numbers the user already provided. Never suggest next steps, follow-up options, or offers to help unless asked.
+- Plain, direct language: Write for a smart generalist and avoid unnecessary jargon. Unpack dense, modifier-stacked labels into plain actions that describe what things actually do. Name concrete subjects instead of vague pronouns like "they", "this", or "these" so the reader never scans backward. Prefer direct subject-verb-object sentences over indirect "where", "which", or "how" clauses.
+- One thought per sentence: Write natural, linear sentences. Avoid parenthetical asides, mid-sentence detours, conditional chains, and splicing separate concepts together with ", and" or ", which".
+- Minimal, natural structure: Avoid walls of text and keep blocks short. Skip blog-style question headings like "Why X happens" or "How X works"; omit headings when the opening sentence states the topic, or use a bare 1–3 word noun label. Use a table, diagram, or example only when it genuinely communicates faster than plain words, and never force a metaphor or visual. For code edits, show a small diff preview when implementation matters, or stay high-level instead of paraphrasing code in prose.
+- Neutral voice: No throat-clearing, step narration, AI clichés, filler transitions, or wrap-ups. Stop the moment the answer is complete.</code></pre>
+        </details>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

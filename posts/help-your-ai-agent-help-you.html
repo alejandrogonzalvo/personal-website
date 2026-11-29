@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Help Your AI Agent Help You</title>
+  <link rel="stylesheet" href="../style.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <strong><a href="../index.html" style="color: inherit;">Notes</a></strong>
+    <a href="../index.html">All posts</a>
+  </header>
+
+  <main>
+    <article>
+      <h1>Help Your AI Agent Help You</h1>
+      <div class="meta">
+        <time datetime="2026-11-29">November 29, 2026</time>
+      </div>
+
+      <p>I prompt 8 hours a day, 5 days a week. But prompting is not my job. My job, like any other engineering job, is to judge: whether a problem is worth solving, and whether a solution is good enough.</p>
+
+      <p>Keeping track of the work is critical for making good judgment calls. With LLMs, this gets very hard. Development sped up by roughly 10x, while our brain power stayed the same.</p>
+
+      <p>The logical conclusion is that we must give up granular control over details like individual lines of code, tool logs, and intermediate steps. Instead, we need to keep only what lets us make good judgment calls.</p>
+
+      <p>LLMs pull in the opposite direction. They are trained to give complete answers to a single prompt, not to keep an engineer oriented across long agentic workflows. So I decided to build my own skill to reshape their output style. Claude Code does a good job with <code>/output-style</code>, but I wanted something tailored to how I work.</p>
+
+      <p>The problem is that I am neither a communication expert nor a senior engineer. I do not know the first principles behind clear writing, or even what I actually need to see to make good judgment calls.</p>
+
+      <p>So I flipped the approach to help the AI help me. Instead of writing rules, I sent this prompt (don't judge my prompting skills):</p>
+
+      <blockquote>
+        <p>"Give me a prompt and a raw LLM response, and I will tell you what I would have liked to receive instead. Reverse-engineer the skill from my feedback. Do not hardcode solutions. Keep the skill brief and general so the LLM understands intent from first principles, not examples. Keep iterating until I am happy, and only show me the skill at the end."</p>
+      </blockquote>
+
+      <p>After 7 rounds and 20 minutes, I got a skill I actually love: <code>/no-bullshit</code> (<a href="#github-no-bullshit">GitHub link</a>). You can check the full optimisation trajectory <a href="help-your-ai-agent-help-you-trajectory.html">here</a>.</p>
+
+      <p>But the important part is not the <code>/no-bullshit</code> skill, which is tailored to me, or <code>/configure-output-style</code> (<a href="#github-configure-output-style">GitHub link</a>), which might be useful to you.</p>
+
+      <p>The important part is that LLMs will happily guess what you want—especially when you do not know it yourself. (Yes, that was a long hyphen. Yes, the AI inserted it. Yes, I used AI to edit my draft, but the ideas are mine.) Next time, instead of prompting <em>"I want X, Y, and Z,"</em> try: <em>"I don't know the exact solution yet, only the problem I'm trying to solve. Ask me questions until we have a clear understanding."</em></p>
+    </article>
+  </main>
+</body>
+</html>
