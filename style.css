@@ -7,14 +7,6 @@
   --link: #2563eb;
   --font-body: "Literata", Georgia, serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  --body-size: 17.5px;
-  --body-lh: 1.72;
-}
-
-html[data-font="newsreader"] {
-  --font-body: "Newsreader", Georgia, serif;
-  --body-size: 19px;
-  --body-lh: 1.66;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,8 +30,8 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-body);
-  font-size: var(--body-size);
-  line-height: var(--body-lh);
+  font-size: 17.5px;
+  line-height: 1.72;
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
 }
@@ -56,56 +48,8 @@ header.site-nav {
   border-bottom: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
+  align-items: baseline;
   font-size: 0.92rem;
-}
-
-.nav-right {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.font-toggle {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 2px;
-  gap: 2px;
-}
-
-.font-toggle button {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.88rem;
-  padding: 0.16rem 0.5rem;
-  border-radius: 4px;
-  cursor: pointer;
-  line-height: 1.25;
-}
-
-.font-toggle button[data-font="literata"] {
-  font-family: "Literata", Georgia, serif;
-}
-
-.font-toggle button[data-font="newsreader"] {
-  font-family: "Newsreader", Georgia, serif;
-  font-size: 0.98rem;
-}
-
-.font-toggle button[aria-pressed="true"] {
-  background: var(--code-bg);
-  color: var(--fg);
-  font-weight: 500;
-}
-
-.font-toggle button:hover:not([aria-pressed="true"]) {
-  color: var(--fg);
 }
 
 a {
