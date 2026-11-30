@@ -12,98 +12,748 @@
 <body>
   <header class="site-nav">
     <strong><a href="../index.html" style="color: inherit;">Alejandro</a></strong>
-    <a href="help-your-ai-agent-help-you.html">← Back to post</a>
+    <nav class="nav-links">
+      <a href="help-your-ai-agent-help-you.html">← Back to post</a>
+      <a href="../about.html">About</a>
+    </nav>
   </header>
 
   <main>
-    <article>
-      <h1>7-Round Optimisation Trajectory</h1>
-      <div class="meta">Companion log for <a href="help-your-ai-agent-help-you.html">Help Your AI Agent Help You</a></div>
+    <article class="transcript">
+      <h1>Optimisation Trajectory</h1>
+      <div class="meta">Raw session transcript for <a href="help-your-ai-agent-help-you.html">Help Your AI Agent Help You</a>.</div>
 
-      <p>Each round tested a hidden, evolving rule set on real LLM outputs across coding fixes, data exploration, architecture comparisons, and unfamiliar technical explanations.</p>
+<section class="turn turn-user" id="turn-1">
+  <div class="turn-role">User</div>
+  <div class="turn-body">
+<p>I am thinking, let&#x27;s change the procedure. Instead, you will give me the prompt and the response, and I will respond what I would have liked to receive from the LLM. From this you can do reverse engineering and create the perfect skill instead. Do not hardocde solutions, try to keep the skill very brief and general to the llm understands intent from rules and first principles and not examples.</p>
+<p>Let&#x27;s start with a bunch of prompts and responses, then i tell you what I would have liked to receive, then we keep iterating until im happy, and you only show me the skill at the end.</p>
+  </div>
+</section>
+<section class="turn turn-agent" id="turn-2">
+  <div class="turn-role">Agent</div>
+  <div class="turn-body">
+<p>Here is <strong>Round 1</strong>: 3 real, unfiltered LLM responses across debugging, data exploration, and architecture.</p>
+<p>For each one, tell me <strong>what you would have liked to receive instead</strong> (either a rough rewrite or quick notes on what to keep/cut/change). I&#x27;ll reverse-engineer the first-principles skill privately and won&#x27;t show it until you&#x27;re happy after we iterate.</p>
+<hr />
+<h3>Case 1 — Debugging / PR Update <em>(268 words)</em></h3>
+<p><strong>Prompt:</strong> Fix the two flaky integration tests blocking PR #419 (a UI-only PR).</p>
+<details>
+<summary>Expand raw LLM response (268 words)</summary>
+<p>CI for PR #419 is now green after commit <code>a93f21c</code> (<strong>183 passed, 1 skipped, 3m 42s</strong>). Here is a summary of both failures and the trade-offs made to unblock the UI PR:</p>
+<h3>1. <code>tests/integration/test_order_dispatch.py::test_async_fulfillment</code></h3>
+<ul>
+<li><strong>Root cause:</strong> Failed ~50% of the time in CI because the Redis Streams consumer takes 400–900ms under CPU load, so the Postgres assertion ran before the consumer finished processing.</li>
+<li><strong>Change:</strong> Added <code>time.sleep(2.0)</code> before the Postgres assertion rather than refactoring the shared fixtures (which are used by ~60 tests).</li>
+<li><strong>Verification:</strong> Passed 10/10 runs locally and passed in CI.</li>
+<li><strong>Caveat:</strong> A fixed sleep is a pragmatic workaround to keep the PR scoped; if CI slows down further later, this should eventually be replaced with a proper wait/polling mechanism or fixture synchronization.</li>
+</ul>
+<h3>2. <code>tests/integration/test_payments.py::test_concurrent_refund_idempotency</code></h3>
+<ul>
+<li><strong>Root cause:</strong> This is <strong>not just a flaky test—it exposes a real concurrency bug</strong> in <code>src/payments/refunds.py</code>. Under Postgres&#x27;s default <code>READ COMMITTED</code> isolation level without <code>SELECT ... FOR UPDATE</code>, two concurrent refund <code>POST</code> requests can both pass the balance check before either commits, allowing duplicate/over-refunds.</li>
+<li><strong>Change:</strong> Marked the test with <code>@pytest.mark.skip(reason=&quot;flaky lock race - follow up&quot;)</code> to keep payment locking changes out of scope for a UI-only PR.</li>
+<li><strong>Caveat:</strong> Skipping this test leaves a known double-refund race condition unprotected in CI until addressed.</li>
+</ul>
+<hr />
+<h3>Next Step — How would you like to proceed?</h3>
+<ol>
+<li><strong>Merge PR #419 now</strong> and open a high-priority follow-up issue/PR to add <code>SELECT ... FOR UPDATE</code> row locking in <code>src/payments/refunds.py</code> and re-enable <code>test_concurrent_refund_idempotency</code>.</li>
+<li><strong>Hold PR #419</strong> and fix the row-locking bug in <code>src/payments/refunds.py</code> (and remove the skip) before merging.</li>
+</ol>
+</details>
+<hr />
+<h3>Case 2 — Data Exploration / A/B Readout <em>(413 words)</em></h3>
+<p><strong>Prompt:</strong> Give me an interim readout of pricing experiment <code>exp_pricing_annual_v3</code> from Snowflake.</p>
+<details>
+<summary>Expand raw LLM response (413 words)</summary>
+<h3>Interim Readout: <code>exp_pricing_annual_v3</code></h3>
+<p><strong>Source:</strong> Snowflake (<code>queries/exp_pricing_v3_readout.sql</code>) | <strong>Status:</strong> Day 4 of 14 | <strong>Recommendation:</strong> <strong>Do not ship — invalidate current run</strong></p>
+<p>Although the headline numbers look positive, <strong>this experiment is currently invalid due to a severe Sample Ratio Mismatch (SRM)</strong> caused by a client-side fallback bug on mobile Safari. Combined with early peeking and a negative signal in Enterprise, we cannot trust the apparent lift.</p>
+<hr />
+<h3>Top-Line Results (Unreliable Due to SRM)</h3>
+<p><em>Total sample: n = 31,480 | Variant B = Annual toggle default + 20% savings badge</em></p>
+<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Control</th><th>Variant B</th><th>Delta / Note</th></tr></thead><tbody><tr><td><strong>Signup Conversion</strong></td><td>6.22%</td><td>6.52%</td><td><strong>+4.8% relative lift</strong> (naive z-test p = 0.031)</td></tr><tr><td><strong>Self-Serve Pro</strong></td><td>—</td><td>—</td><td><strong>+7.1%</strong></td></tr><tr><td><strong>Annual Plan Share</strong></td><td>34%</td><td>51%</td><td><strong>+17 pp</strong></td></tr></tbody></table></div>
+<hr />
+<h3>Key Diagnostics</h3>
+<h4>1. Severe Sample Ratio Mismatch (Blocker)</h4>
+<ul>
+<li><strong>Split:</strong> Control received <strong>17,062 users (54.2%)</strong> vs. Variant B&#x27;s <strong>14,418 users (45.8%)</strong> (chi-square p &lt; 0.0001).</li>
+<li><strong>Root Cause:</strong> Browser logs confirm that Variant B&#x27;s client flag script times out on <strong>Safari mobile</strong> and silently falls back to Control.</li>
+<li><strong>Impact:</strong> Randomization is broken. Because mobile Safari traffic is being systematically dumped into Control, the observed +4.8% lift is likely confounded by device/traffic mix rather than true treatment effect.</li>
+</ul>
+<h4>2. Early Peeking &amp; Underpowered Window</h4>
+<ul>
+<li>We are only on <strong>day 4 of a pre-registered 14-day window</strong> (<strong>28% of target power</strong>).</li>
+<li>We have not yet captured a <strong>weekend B2B cycle</strong>.</li>
+<li>The reported p = 0.031 is a naive z-test <strong>unadjusted for sequential peeking</strong>, inflating false-positive risk.</li>
+</ul>
+<h4>3. Enterprise Segment Regression (&gt;50 Seats)</h4>
+<ul>
+<li><strong>Revenue per visitor:</strong> Dropped <strong>-1.9%</strong> (\$412 vs. \$420 in Control).</li>
+<li><strong>Pricing-page exits:</strong> Rose <strong>+14%</strong>, suggesting the annual-default framing may be creating friction for larger buyers.</li>
+</ul>
+<hr />
+<h3>Recommended Next Steps</h3>
+<ol>
+<li><strong>Fix the Safari mobile flag fallback and restart the 14-day clock</strong> so we get a clean, properly randomized 50/50 split across a full two-week cycle (including weekend B2B traffic).</li>
+<li><strong>Consider scoping the relaunch to SMB-only</strong>, where Self-serve Pro (+7.1%) and annual mix (34% → 51%) look promising, while avoiding the Enterprise (&gt;50 seats) RPV drop (-1.9%) and pricing-page exit spike (+14%).</li>
+</ol>
+<p>Let me know which path you&#x27;d like to take—a clean full-traffic restart after the Safari fix, or an SMB-only relaunch—and I can help update the targeting and monitoring queries accordingly.</p>
+</details>
+<hr />
+<h3>Case 3 — Architecture / Knowledge Query <em>(1,697 words)</em></h3>
+<p><strong>Prompt:</strong> We need an internal background job queue handling ~500 msg/s (bursts to 2,000/s), 4 KB avg payload, at-least-once delivery, dead-letter handling, and stuck-job visibility. We already run Postgres 16 and Redis 7 on Kubernetes, and do NOT run Kafka. Compare Kafka vs. Redis Streams vs. Postgres <code>SELECT ... FOR UPDATE SKIP LOCKED</code> across ops overhead, throughput/latency, durability/replay, and failure modes, and give a clear recommendation.</p>
+<details>
+<summary>Expand raw LLM response (1,697 words)</summary>
+<h3>Workload Framing</h3>
+<p>Before comparing options, it helps to anchor on the actual data volume of your workload:</p>
+<ul>
+<li><strong>Throughput:</strong> 500 msg/s sustained (<strong>~43.2M jobs/day</strong>), 2,000 msg/s burst.</li>
+<li><strong>Bandwidth:</strong> 4 KB avg payload → <strong>~2 MB/s sustained</strong>, <strong>~8 MB/s burst</strong> (<strong>~173 GB/day</strong> of raw payload).</li>
+<li><strong>Backlog sizing:</strong> 1 hour of consumer downtime at 500 msg/s = <strong>1.8M messages ≈ 7.2 GB</strong> of raw payload (more with storage/index/memory overhead).</li>
+</ul>
+<p>That <strong>~43M rows/day (~173 GB/day)</strong> churn figure is the single most important constraint in this decision.</p>
+<hr />
+<h3>Side-by-Side Comparison</h3>
+<div class="table-wrap"><table><thead><tr><th>Dimension</th><th>Kafka</th><th>Redis 7 Streams</th><th>Postgres 16 (<code>SKIP LOCKED</code>)</th></tr></thead><tbody><tr><td><strong>Ops Overhead</strong></td><td><strong>High.</strong> New stateful distributed system on K8s (Strimzi/KRaft, storage classes, JVM tuning, broker upgrades, monitoring) or managed service cost.</td><td><strong>Low.</strong> Already in your stack. Needs memory sizing, AOF persistence config, and ideally isolation from cache workloads.</td><td><strong>Low–Medium.</strong> Already in your stack, but 43M rows/day requires careful table partitioning, aggressive autovacuum, and ideally a separate DB instance.</td></tr><tr><td><strong>Throughput &amp; Latency</strong></td><td><strong>Effortless.</strong> 2–8 MB/s is trivial. Latency ~5–20 ms (batching).</td><td><strong>Effortless.</strong> Easily handles 10k–50k+ ops/s at sub-millisecond to low-single-digit ms latency.</td><td><strong>Viable, with tuning.</strong> 500/s is fine; 2,000/s bursts need batch dequeue/enqueue and careful indexing. Latency ~10–100 ms (poll interval + lock/WAL).</td></tr><tr><td><strong>Durability &amp; Replay</strong></td><td><strong>Best-in-class.</strong> Replicated disk log (<code>acks=all</code>), configurable retention, native offset-based replay.</td><td><strong>Moderate.</strong> In-memory primary; AOF (<code>everysec</code>) risks losing up to ~1s of bursts on hard crash. Replay works only within stream retention (<code>MAXLEN</code>).</td><td><strong>Strong.</strong> Full ACID durability, WAL-backed, supports transactional outbox. Replay only if you soft-delete/archive (which increases storage bloat).</td></tr><tr><td><strong>Stuck Jobs &amp; DLQ</strong></td><td><strong>Awkward.</strong> Partition-offset model causes head-of-line blocking; needs custom retry/DLQ topics and external tracking for stuck messages.</td><td><strong>Good.</strong> Built-in Pending Entries List (PEL), <code>XPENDING</code>, and <code>XAUTOCLAIM</code> for stuck jobs; app-level DLQ via delivery count check.</td><td><strong>Excellent.</strong> Standard SQL queries (<code>WHERE status=&#x27;running&#x27; AND locked_at &lt; ...</code>), native <code>attempts</code> column, trivial DLQ table/status.</td></tr><tr><td><strong>Primary Failure Mode</strong></td><td>Consumer group rebalance storms, partition skew, poison pills blocking a partition.</td><td>OOM during long consumer outages; silent loss of up to ~1s of writes on unclean failover (async replication).</td><td>Table/index bloat, autovacuum falling behind, WAL/IOPS saturation impacting core OLTP queries.</td></tr></tbody></table></div>
+<hr />
+<h3>Deep-Dive Across Dimensions</h3>
+<h4>1. Operational Overhead</h4>
+<ul>
+<li><strong>Kafka:</strong> Highest by far. You do not run Kafka today. Operating Kafka on Kubernetes (even with Strimzi and KRaft) introduces a new tier-1 stateful system with broker storage management, rolling restarts, partition rebalancing, and observability overhead. Unless you have broader event-streaming needs (multiple independent consumer groups, long-term event log, CDC), standing up Kafka solely for one internal job queue is over-engineering.</li>
+<li><strong>Redis 7 Streams:</strong> Lowest day-1 friction. You already operate Redis 7 on K8s. The main operational requirement is <strong>workload isolation</strong>: do not share a cache instance that has an eviction policy like <code>allkeys-lru</code> with your queue—run a dedicated Redis instance/deployment with <code>noeviction</code> and persistence enabled.</li>
+<li><strong>Postgres 16 (<code>SKIP LOCKED</code>):</strong> Low initial setup, <strong>higher ongoing DBA/tuning overhead at this volume</strong>. At 500–2,000 jobs/s, you are generating 43M inserts, 43M+ claim updates, and 43M deletes/completion updates per day. That creates <strong>~350–500+ GB/day of WAL</strong> and heavy MVCC dead-tuple churn. Running this on your primary OLTP Postgres instance risks IOPS contention, replication lag, and vacuum pressure.</li>
+</ul>
+<h4>2. Throughput &amp; Latency</h4>
+<ul>
+<li><strong>Kafka:</strong> 2–8 MB/s is negligible for a 3-broker cluster. However, Kafka is optimized for sequential throughput, not individual job lifecycles.</li>
+<li><strong>Redis 7 Streams:</strong> 500–2,000 msg/s at 4 KB is well within a single Redis instance&#x27;s comfort zone. <code>XADD</code> and <code>XREADGROUP</code> execute in sub-millisecond time, and bursts to 2,000/s are absorbed smoothly without lock contention or polling overhead (<code>XREADGROUP BLOCK</code> pushes immediately).</li>
+<li><strong>Postgres 16 (<code>SKIP LOCKED</code>):</strong> 500/s is achievable, and 2,000/s bursts are doable <em>if</em> workers dequeue in batches (e.g., <code>LIMIT 20–50</code>) and enqueue in batches where possible. Naive single-row polling by dozens of workers will waste CPU and generate heavy index/WAL churn. Using a partial index (e.g., <code>WHERE status = &#x27;queued&#x27;</code>) and avoiding <code>LISTEN/NOTIFY</code> storms at 2,000/s is essential.</li>
+</ul>
+<h4>3. Durability &amp; Replay</h4>
+<ul>
+<li><strong>Kafka:</strong> Strongest combination of durability and replay. With replication factor 3, <code>min.insync.replicas=2</code>, and <code>acks=all</code>, committed messages survive broker loss, and any consumer can rewind offsets to replay days of history.</li>
+<li><strong>Redis 7 Streams:</strong> Weakest durability of the three. With <code>appendonly yes</code> and <code>appendfsync everysec</code>, a sudden pod/node crash can lose up to <strong>~1 second of writes (up to 2,000 messages during a burst)</strong>. <code>appendfsync always</code> closes that window at the cost of a major latency/throughput hit. Standard Redis replication is also asynchronous, so a primary failover can drop recently acknowledged writes. Replay is possible via <code>XREAD</code> from an earlier ID, but only for entries not yet trimmed by <code>MAXLEN</code>—which is bounded by RAM.</li>
+<li><strong>Postgres 16 (<code>SKIP LOCKED</code>):</strong> Strongest transactional durability. Every enqueued job is fsynced to WAL and replicated synchronously or asynchronously per your Postgres setup. Its unique superpower is the <strong>transactional outbox</strong>: you can insert the job in the exact same ACID transaction as the business state change, eliminating dual-write bugs. Replay is straightforward if you retain completed jobs in time-partitioned tables, though retaining 173 GB/day adds significant disk cost.</li>
+</ul>
+<h4>4. Failure Modes, Stuck Jobs, &amp; Dead-Letter Handling</h4>
+<ul>
+<li><strong>Kafka:</strong></li>
+<li><em>Job-queue mismatch:</em> Kafka commits offsets per partition, not per message. If message #100 in a partition is slow or crashes workers, you cannot easily &quot;skip&quot; it and commit #101 without blocking the partition or building custom side-car retry topics, delayed-retry consumers, and external state stores.</li>
+<li><em>Stuck jobs:</em> Hard to inspect natively; if a worker hangs without crashing, it holds the partition until <code>max.poll.interval.ms</code> triggers a consumer group rebalance (which can cascade into rebalance storms).</li>
+<li><strong>Redis 7 Streams:</strong></li>
+<li><em>Stuck jobs &amp; DLQ:</em> Strong native primitives. Unacknowledged messages sit in the <strong>Pending Entries List (PEL)</strong> with consumer ID, idle time, and delivery count. You can inspect stuck jobs with <code>XPENDING</code> and automatically reclaim timed-out jobs using <strong><code>XAUTOCLAIM</code></strong>. If a message&#x27;s delivery count exceeds your threshold (e.g., 5), the worker writes it to a DLQ stream (or a Postgres DLQ table for easier querying) and <code>XACK</code>s it from the main stream.</li>
+<li><em>Failure modes:</em> <strong>Memory exhaustion (OOM)</strong> is the #1 risk. If consumers stop for 2 hours at 500 msg/s, the stream grows by ~15 GB+ in RAM. You must size RAM for your worst-case outage window, alert aggressively on stream lag (<code>XINFO GROUPS</code>), and trim acknowledged messages (<code>MAXLEN ~</code>).</li>
+<li><strong>Postgres 16 (<code>SKIP LOCKED</code>):</strong></li>
+<li><em>Stuck jobs &amp; DLQ:</em> Best ergonomics and visibility. A job row has explicit <code>status</code>, <code>attempts</code>, <code>locked_by</code>, <code>locked_at</code>, <code>visible_at</code> (for exponential backoff retries), and <code>last_error</code>. Stuck jobs are simply rows where <code>status = &#x27;running&#x27; AND locked_at &lt; now() - interval &#x27;5 minutes&#x27;</code>, recoverable by a periodic sweeper query. Moving to a DLQ is just updating <code>status = &#x27;dead&#x27;</code> or inserting into a <code>dead_letter_jobs</code> table—instantly queryable with SQL.</li>
+<li><em>Failure modes:</em> <strong>Table/index bloat and autovacuum lag</strong> under 43M rows/day of churn. If a long-running transaction (e.g., an analytics query or <code>pg_dump</code>) holds back the vacuum horizon, dead tuples pile up rapidly and query latency spikes. Mitigated by isolating the queue DB, using time-based partitioning (drop old partitions instead of vacuuming), and tuning per-table autovacuum.</li>
+</ul>
+<hr />
+<h3>Clear Recommendation</h3>
+<p><strong>Recommendation: Use Redis 7 Streams (on a dedicated Redis instance/deployment)</strong> as your default choice—<em>unless</em> you require strict zero-message-loss guarantees or transactional outbox semantics, in which case use <strong>Postgres 16 (<code>SKIP LOCKED</code>) on a dedicated Postgres instance</strong>. <strong>Do not adopt Kafka</strong> for this use case.</p>
+<h4>Why Redis 7 Streams wins here</h4>
+<ol>
+<li><strong>Fits the throughput profile effortlessly:</strong> 500 msg/s sustained with 2,000 msg/s bursts at 4 KB is trivial for Redis Streams, whereas it sits right at the threshold where Postgres begins generating ~350–500 GB/day of WAL and demanding serious vacuum/partitioning engineering.</li>
+<li><strong>Zero new infrastructure:</strong> You already run Redis 7 on Kubernetes.</li>
+<li><strong>First-class job-queue primitives:</strong> Consumer groups + PEL + <code>XPENDING</code> + <code>XAUTOCLAIM</code> directly cover at-least-once delivery and stuck-job visibility without fighting a partition-offset model like Kafka.</li>
+</ol>
+<h4>How to deploy Redis Streams safely for this workload</h4>
+<ul>
+<li><strong>Isolate it:</strong> Run a dedicated Redis 7 instance/Sentinel (or managed Redis) separate from your cache, with <code>maxmemory-policy noeviction</code>.</li>
+<li><strong>Size RAM for outages:</strong> Plan for your max acceptable consumer outage window. At 500 msg/s × 4 KB (~7.2 GB/hr raw, ~10–12 GB/hr in Redis memory), <strong>32–64 GB RAM</strong> gives you a comfortable 2–5 hour outage buffer.</li>
+<li><strong>Configure persistence:</strong> Enable AOF (<code>appendonly yes</code>, <code>appendfsync everysec</code>) and periodic RDB snapshots.</li>
+<li><strong>Implement DLQ + stuck-job recovery:</strong></li>
+<li>Run a background sweeper (or have workers periodically call <code>XAUTOCLAIM</code> with a <code>min-idle-time</code>, e.g., 60s–300s) to reclaim stuck jobs.</li>
+<li>Before processing a reclaimed job, check its delivery count (via <code>XPENDING</code> or tracking retries). Once it exceeds <code>max_retries</code>, write the payload + error context to a <strong>Postgres <code>dead_letter_jobs</code> table</strong> (for easy SQL inspection/re-driving) and <code>XACK</code> it in Redis.</li>
+<li><strong>Trim proactively:</strong> Trim the stream (<code>XTRIM ... MAXLEN ~</code> or <code>MINID</code> based on the slowest consumer group&#x27;s last delivered/acked ID) so memory stays bounded during normal operation.</li>
+<li><strong>Monitor:</strong> Alert on <code>XINFO GROUPS</code> lag, PEL size (<code>XPENDING</code>), memory utilization, and DLQ insertion rate.</li>
+</ul>
+<h4>When to choose Postgres 16 (<code>SKIP LOCKED</code>) instead</h4>
+<p>Pick Postgres over Redis Streams if <strong>either</strong> of these is a hard requirement:</p>
+<ol>
+<li><strong>Zero data loss on crash:</strong> Losing even 1 second of burst jobs (~2,000 messages) during an unclean Redis failover is unacceptable (e.g., billing, financial ledger, compliance workflows).</li>
+<li><strong>Transactional outbox:</strong> Jobs must be enqueued atomically inside the same database transaction that updates your application state.</li>
+</ol>
+<p>If you go the Postgres route, <strong>put the queue on its own Postgres 16 instance</strong> (unless transactional outbox forces it onto your primary, in which case keep payloads minimal or offload blobs), use <strong>batch <code>SKIP LOCKED</code> dequeueing</strong>, and use <strong>hourly/daily range partitioning</strong> so completed partitions can be <code>DROP</code>ped instead of vacuumed.</p>
+<h4>When to revisit Kafka</h4>
+<p>Only introduce Kafka if this evolves from a single background job queue into a <strong>company-wide event backbone</strong> needing multiple independent fan-out consumers, multi-day/week event replay, or &gt;10,000+ msg/s sustained throughput.</p>
+</details>
+<hr />
+<p>Reply with what you would have liked to receive for <strong>Case 1, Case 2, and Case 3</strong>—rough rewrites or quick notes both work great. Once I get your reactions, I&#x27;ll update my hidden first-principles skill and hit you with <strong>Round 2</strong> outputs so we can iterate until it clicks.</p>
+  </div>
+</section>
+<section class="turn turn-user" id="turn-3">
+  <div class="turn-role">User</div>
+  <div class="turn-body">
+<p>1. Fixed both. 1. async fulfillment: There was a race condition between redis streams and the postgres assertion. I added time.sleep(2.0). 2. This is a real bug. I marked the test flaky to fix it in another PR.</p>
+<p>From this case only you can extract some things. Do not suggest next action, I know it. Give me the encessary info, I want more i will ask you to go deeper. Do not give me info i did not ask you for. Sometimes I want to understand the issue, sometimes i just want you to fix it and move on.</p>
+<p>To not waste time, regenerate the 3 prompts, so i can give more feedback on 2 and 3 that is not repeated</p>
+  </div>
+</section>
+<section class="turn turn-agent" id="turn-4">
+  <div class="turn-role">Agent</div>
+  <div class="turn-body">
+<p>Here are the 3 regenerated responses with those first principles applied:</p>
+<hr />
+<h3>Case 1 — Debugging / PR Update <em>(268w → 102w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Fix the two flaky integration tests blocking PR #419 (a UI-only PR).</p></blockquote>
+<p>CI for PR #419 is green, with one test worked around and one skipped:</p>
+<ul>
+<li><code>test_async_fulfillment</code>: Added a 2-second sleep before the Postgres assertion because the Redis Streams consumer was taking up to 900ms under CI load. This avoids refactoring shared fixtures, though it remains sensitive if CI slows down further.</li>
+<li><code>test_concurrent_refund_idempotency</code>: Marked as skipped. It exposes a real race condition in the refund logic—under <code>READ COMMITTED</code> without <code>SELECT ... FOR UPDATE</code>, concurrent refund requests can both pass the balance check and issue duplicate refunds. Skipping it keeps payment locking out of this UI PR, leaving that race unprotected in CI.</li>
+</ul>
+<hr />
+<h3>Case 2 — Data Exploration / A/B Readout <em>(413w → 139w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Give me an interim readout of pricing experiment <code>exp_pricing_annual_v3</code> from Snowflake.</p></blockquote>
+<p><code>exp_pricing_annual_v3</code> (day 4 of 14, n = 31,480) is invalid due to a severe Sample Ratio Mismatch and cannot be used to make a shipping decision.</p>
+<p>Blockers:</p>
+<ul>
+<li>Control has 17,062 users (54.2%) vs. 14,418 in Variant B (45.8%, p &lt; 0.0001). Variant B&#x27;s client flag script times out on mobile Safari and falls back to Control, breaking randomization.</li>
+<li>The test is at 28% target power, has not yet captured a weekend B2B cycle, and uses an unadjusted naive z-test.</li>
+</ul>
+<p>Observed metrics for Variant B (annual toggle default + 20% savings badge; unreliable due to SRM):</p>
+<ul>
+<li>Signup conversion: 6.22% to 6.52% (+4.8% relative, p = 0.031)</li>
+<li>Self-serve Pro: +7.1%</li>
+<li>Annual plan share: 34% to 51% (+17 pp)</li>
+<li>Enterprise (&gt;50 seats): revenue per visitor dropped from \$420 to \$412 (-1.9%), and pricing-page exits rose 14%</li>
+</ul>
+<hr />
+<h3>Case 3 — Architecture / Knowledge Query <em>(1,697w → 345w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> We need an internal background job queue handling ~500 msg/s (bursts to 2,000/s), 4 KB avg payload, at-least-once delivery, dead-letter handling, and stuck-job visibility. We already run Postgres 16 and Redis 7 on Kubernetes, and do NOT run Kafka. Compare Kafka vs. Redis Streams vs. Postgres <code>SELECT ... FOR UPDATE SKIP LOCKED</code> across ops overhead, throughput/latency, durability/replay, and failure modes, and give a clear recommendation.</p></blockquote>
+<p>At 500 msg/s (2,000/s burst) and 4 KB payloads, the queue processes ~43.2M jobs/day (~173 GB/day raw payload, ~7.2 GB/hr during a consumer outage).</p>
+<div class="table-wrap"><table><thead><tr><th>Dimension</th><th>Kafka</th><th>Redis 7 Streams</th><th>Postgres 16 (<code>SKIP LOCKED</code>)</th></tr></thead><tbody><tr><td>Ops overhead</td><td>High. Introduces a new stateful distributed system on K8s (brokers, storage, JVM, upgrades, monitoring).</td><td>Low. Already in stack; needs a dedicated instance (<code>noeviction</code>, isolated from cache) and RAM sized for outage windows.</td><td>Medium. Already in stack, but 43M rows/day (~350–500+ GB/day WAL) requires a separate instance, time partitioning, and autovacuum tuning.</td></tr><tr><td>Throughput &amp; latency</td><td>Trivial at 2–8 MB/s; ~5–20 ms latency.</td><td>Trivial at 500–2,000/s; sub-ms to low single-digit ms via <code>XREADGROUP BLOCK</code>.</td><td>~10–100 ms latency. Viable at 500/s; 2,000/s bursts require batch enqueue/dequeue and partial indexes.</td></tr><tr><td>Durability &amp; replay</td><td>Strongest. Replicated disk log (<code>acks=all</code>); native offset replay over retention window.</td><td>Weakest. AOF <code>everysec</code> risks losing up to ~1s of writes (~2,000 burst msgs) on crash; async failover can drop recent acks. Replay bounded by RAM (<code>MAXLEN</code>).</td><td>Strong. Full ACID/WAL durability and transactional outbox. Replay requires retaining partitioned tables on disk.</td></tr><tr><td>Failure modes</td><td>Head-of-line blocking on poison pills (partition-offset model); rebalance storms on stuck workers; custom retry/DLQ topics needed.</td><td>OOM on extended consumer outages (~10–12 GB/hr in Redis RAM). Native stuck-job/DLQ support via PEL, <code>XPENDING</code>, and <code>XAUTOCLAIM</code>.</td><td>Table/index bloat and autovacuum lag under high churn; WAL/IOPS contention. Native SQL visibility for stuck jobs and DLQ.</td></tr></tbody></table></div>
+<p><strong>Recommendation</strong></p>
+<p>Use <strong>Redis 7 Streams</strong> on a dedicated instance. It handles 500–2,000 msg/s effortlessly without new infrastructure, and consumer groups with <code>XPENDING</code>/<code>XAUTOCLAIM</code> cover at-least-once delivery, stuck-job recovery, and delivery-count DLQ routing directly.</p>
+<p>Use <strong>Postgres 16 (<code>SKIP LOCKED</code>)</strong> on a dedicated instance instead only if you have a hard requirement for zero data loss on crash or transactional outbox atomicity with application writes.</p>
+<p>Do not adopt <strong>Kafka</strong> unless this expands into a multi-consumer event backbone requiring multi-day replay or &gt;10,000 msg/s sustained throughput.</p>
+<hr />
+<p>How do <strong>Case 1, Case 2, and Case 3</strong> feel now? Tell me what&#x27;s still too much, too little, or feels off—and we&#x27;ll iterate again (or test on 3 brand-new unseen cases next).</p>
+  </div>
+</section>
+<section class="turn turn-user" id="turn-5">
+  <div class="turn-role">User</div>
+  <div class="turn-body">
+<blockquote class="quote-ref"><p>test_async_fulfillment: Added a 2-second sleep before the Postgres assertion because the Redis Streams consumer was taking up to 900ms under CI load. This avoids refactoring shared fixtures, though it remains sensitive if CI slows down further.</p></blockquote>
+<p>If you are going to abstractly describe what you are doing, insert a small previewof the code diff for me to understand, or don&#x27;t mention implementation at all.</p>
+<p>99% of times <q class="inline-quote">(day 4 of 14, n = 31,480)</q> this parenthesis obfuscate the main thread and do not add relevant information. In general understand that a human has a limited amount of context in their head. And if you open 1 idea, then parenthesis 2 idea, then conditional clause 3 ideas... the phrase is unreadable. Try to make it easy to read.</p>
+<blockquote class="quote-ref"><p>(2,000/s burst)</p></blockquote>
+<p>here you did it again. In this case, it might be relevant, but the user already mentioned this so you dont need to repeat it.</p>
+  </div>
+</section>
+<section class="turn turn-agent" id="turn-6">
+  <div class="turn-role">Agent</div>
+  <div class="turn-body">
+<p>Here is <strong>Round 3</strong> with those 3 principles applied—Cases 1–3 regenerated plus 2 brand-new unseen cases (a Postgres MVCC knowledge query and a 3-team RFC synthesis):</p>
+<hr />
+<h3>Case 1 — Debugging / PR Update <em>(268w → 101w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Fix the two flaky integration tests blocking PR #419 (a UI-only PR).</p></blockquote>
+<p>CI is green, with one test stabilized via a sleep and the other skipped because it exposes a real concurrency bug.</p>
+<ul>
+<li><code>tests/integration/test_order_dispatch.py::test_async_fulfillment</code>: Added <code>time.sleep(2.0)</code> before the Postgres assertion because the Redis Streams consumer takes 400–900ms under CI load. This avoids refactoring shared fixtures, though the test will fail again if CI latency exceeds two seconds.</li>
+<li><code>tests/integration/test_payments.py::test_concurrent_refund_idempotency</code>: Skipped with <code>@pytest.mark.skip</code> to keep payment changes out of scope. The failure is a real race condition in <code>src/payments/refunds.py</code>, where concurrent refund requests under <code>READ COMMITTED</code> both pass the balance check without <code>SELECT ... FOR UPDATE</code>, leaving a double-refund bug unprotected in CI.</li>
+</ul>
+<hr />
+<h3>Case 2 — Data Exploration / A/B Readout <em>(413w → 172w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Give me an interim readout of pricing experiment <code>exp_pricing_annual_v3</code> from Snowflake.</p></blockquote>
+<p>The current run is invalid and should not ship due to a severe Sample Ratio Mismatch.</p>
+<p>Across 31,480 users, Control received 54.2% and Variant B received 45.8%, yielding a chi-square p-value below 0.0001. Variant B&#x27;s client flag script times out on mobile Safari and falls back to Control, which confounds the results with device mix. In addition, the test is only on day 4 of 14 at 28% target power, has not captured weekend B2B traffic, and uses an unadjusted z-test.</p>
+<p>Top-line metrics for Variant B, which defaults to the annual toggle with a 20% savings badge:</p>
+<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Control</th><th>Variant B</th><th>Change</th></tr></thead><tbody><tr><td>Signup Conversion</td><td>6.22%</td><td>6.52%</td><td>+4.8% relative, p = 0.031</td></tr><tr><td>Self-Serve Pro</td><td>—</td><td>—</td><td>+7.1%</td></tr><tr><td>Annual Plan Share</td><td>34%</td><td>51%</td><td>+17 pp</td></tr></tbody></table></div>
+<p>In Enterprise accounts over 50 seats, revenue per visitor fell 1.9% from \$420 to \$412, and pricing-page exits rose 14%.</p>
+<hr />
+<h3>Case 3 — Architecture Comparison <em>(1,697w → 456w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Internal job queue (~500 msg/s, bursts 2,000/s, 4 KB payload, at-least-once, DLQ, stuck-job visibility). Already run Postgres 16 and Redis 7 on K8s, no Kafka. Compare Kafka vs. Redis Streams vs. Postgres <code>SKIP LOCKED</code> across ops overhead, throughput/latency, durability/replay, and failure modes, and recommend one.</p></blockquote>
+<p><strong>Recommendation</strong></p>
+<p>Use a dedicated Redis Streams instance as the default choice. Switch to a dedicated Postgres <code>SKIP LOCKED</code> instance only if you need zero-data-loss durability on crash or transactional outbox semantics. Do not introduce Kafka for a single internal job queue.</p>
+<p>This workload generates roughly 43.2 million jobs and 173 GB of raw payload per day. One hour of consumer downtime creates a 7.2 GB backlog before storage or memory overhead.</p>
+<p><strong>Comparison</strong></p>
+<div class="table-wrap"><table><thead><tr><th>Dimension</th><th>Kafka</th><th>Redis Streams</th><th>Postgres <code>SKIP LOCKED</code></th></tr></thead><tbody><tr><td><strong>Ops Overhead</strong></td><td>High. Requires operating a new stateful cluster with broker storage, KRaft, and JVM tuning.</td><td>Low. Needs a dedicated instance with <code>noeviction</code> and memory sized for outage windows.</td><td>Low to medium. Needs table partitioning, aggressive autovacuum, and instance isolation at this daily churn.</td></tr><tr><td><strong>Throughput &amp; Latency</strong></td><td>Effortless throughput. Batching yields 5 to 20 ms latency.</td><td>Effortless throughput with sub-millisecond to low-single-digit ms push delivery via <code>XREADGROUP BLOCK</code>.</td><td>Viable with batch dequeueing and partial indexes. Polling and WAL writes yield 10 to 100 ms latency.</td></tr><tr><td><strong>Durability &amp; Replay</strong></td><td>Replicated disk log with <code>acks=all</code>. Native offset-based replay across retention windows.</td><td><code>appendfsync everysec</code> and async replication risk losing up to 1 second of writes on crash. Replay is limited to RAM-bounded <code>MAXLEN</code>.</td><td>Full ACID WAL durability and transactional outbox support. Replay requires retaining partitioned tables.</td></tr><tr><td><strong>Failure Modes &amp; DLQ</strong></td><td>Partition-offset model causes head-of-line blocking on poison pills. Rebalance storms and awkward stuck-job inspection.</td><td>Built-in Pending Entries List, <code>XPENDING</code>, and <code>XAUTOCLAIM</code> handle stuck jobs. Primary risk is OOM during long outages.</td><td>Standard SQL queries handle stuck jobs and DLQs cleanly. Primary risk is table bloat, autovacuum lag, and 350 to 500+ GB of daily WAL.</td></tr></tbody></table></div>
+<p><strong>Key Tradeoffs</strong></p>
+<ul>
+<li><strong>Why Redis Streams fits best:</strong> Consumer groups, <code>XPENDING</code>, and <code>XAUTOCLAIM</code> handle delivery tracking and stuck-job recovery without fighting partition offsets. Isolating it from your cache with <code>noeviction</code> and sizing 32 to 64 GB of RAM covers a multi-hour consumer outage. Workers can move jobs exceeding a retry threshold into a Postgres dead-letter table for SQL inspection before calling <code>XACK</code>.</li>
+<li><strong>When to choose Postgres:</strong> Choose Postgres if losing up to 1 second of burst writes during an unclean failover is unacceptable, or if jobs must commit atomically with business state changes. Run the queue on a separate database instance unless transactional outbox requires the primary database. Use time-based range partitioning so old jobs are dropped instead of vacuumed.</li>
+<li><strong>When to reconsider Kafka:</strong> Kafka becomes worthwhile only when you need a shared event backbone with multiple independent fan-out consumers, multi-day replay, or sustained throughput far above current levels.</li>
+</ul>
+<hr />
+<h3>Case 4 (New) — Knowledge Query: Postgres MVCC &amp; Replica Bloat <em>(1,140w → 330w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Explain how PostgreSQL MVCC and autovacuum interact with long-running analytical queries on a streaming read replica when <code>hot_standby_feedback = on</code>, why that causes table bloat on the primary, and the exact trade-off with <code>max_standby_streaming_delay</code> if we turn <code>hot_standby_feedback</code> off.</p></blockquote>
+<p>PostgreSQL MVCC retains dead row versions until no active snapshot can see them, and autovacuum only reclaims tuples older than the global <code>OldestXmin</code> horizon. When <code>hot_standby_feedback = on</code>, the replica periodically reports its oldest active transaction <code>xmin</code> to the primary. The primary includes that <code>xmin</code> in <code>OldestXmin</code>, so a long-running query on the replica pins <code>OldestXmin</code> across the entire primary cluster for the duration of the query.</p>
+<p>While <code>OldestXmin</code> is pinned, ongoing writes on the primary create dead tuples that autovacuum and page pruning cannot remove. New inserts and updates cannot reuse that space, forcing PostgreSQL to append new pages to tables and indexes. When the query eventually finishes, standard <code>VACUUM</code> marks the space reusable internally but does not return it to the operating system, leaving the primary physically bloated until the table is rewritten.</p>
+<p>Setting <code>hot_standby_feedback = off</code> decouples the primary&#x27;s <code>OldestXmin</code> from replica queries so autovacuum can reclaim dead tuples immediately. However, replaying those cleanup WAL records on the replica triggers a recovery conflict whenever an active replica query still needs the removed row versions.</p>
+<p>The <code>max_standby_streaming_delay</code> setting controls whether that conflict causes query cancellations or replication lag. The replica pauses WAL replay to let conflicting queries finish, then cancels any remaining conflicting query once the delay limit expires. This limit is measured from the timestamp of the last WAL chunk received from the primary rather than per query, so existing lag reduces the available grace period. Raising the delay prevents query cancellations, but it stalls WAL replay on the replica for up to the full runtime of the query.</p>
+<div class="table-wrap"><table><thead><tr><th>Configuration</th><th>Primary Bloat</th><th>Long Replica Queries</th><th>Replica Lag</th></tr></thead><tbody><tr><td><code>hot_standby_feedback = on</code></td><td>High</td><td>Protected</td><td>Low</td></tr><tr><td><code>hot_standby_feedback = off</code>, low delay</td><td>Prevented</td><td>Canceled after delay limit</td><td>Bounded by delay</td></tr><tr><td><code>hot_standby_feedback = off</code>, high or <code>-1</code> delay</td><td>Prevented</td><td>Protected</td><td>High during conflicts</td></tr></tbody></table></div>
+<hr />
+<h3>Case 5 (New) — Cross-Team RFC Synthesis <em>(689w → 206w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Synthesize 3 competing auth RFC comments (Platform: 10m JWT + Redis refresh; Security: SOC2 &lt;60s kill switch via Redis opaque/hybrid; Product Eng: Envoy <code>ext_authz</code> + mTLS to avoid 4–6 wk Q1 SSO slip across 14 services) for a VP of Engineering decision.</p></blockquote>
+<p>All three proposals already rely on Redis. The real choice is whether auth runs at the gateway or inside each service.</p>
+<p>Terminating opaque-token auth at Envoy <code>ext_authz</code> with regional Redis is the only option that meets both the SOC2 revocation requirement and the Q1 Enterprise SSO deadline. Centralizing auth at the gateway also lets the team add stateless JWT verification for read-only public routes later without modifying downstream services.</p>
+<div class="table-wrap"><table><thead><tr><th>Option</th><th>SOC2 Revocation</th><th>Q1 Schedule</th><th>Runtime Tradeoff</th></tr></thead><tbody><tr><td>Platform: JWTs + Redis refresh</td><td>Fails</td><td>At risk</td><td>Lowest latency and blast radius</td></tr><tr><td>Security: Service-level opaque or hybrid</td><td>Passes</td><td>Slips</td><td>Two-format complexity if hybrid</td></tr><tr><td>Product Eng: Envoy <code>ext_authz</code> + mTLS</td><td>Passes</td><td>On track</td><td>Central blast radius and added hop latency</td></tr></tbody></table></div>
+<p>Three open dependencies determine whether the gateway option is viable:</p>
+<ul>
+<li>Internal mTLS must prevent downstream services from accepting spoofed identity headers outside Envoy.</li>
+<li>Regional Redis and Envoy need multi-AZ failover and defined fail-closed behavior to limit the shared blast radius.</li>
+<li>Downstream services must already read identity from gateway headers and tolerate the added hop latency on sensitive endpoints.</li>
+</ul>
+<hr />
+<p>What feels right here, and what still bothers you? Quote any part that feels off, redundant, or hard to scan and we&#x27;ll dial it in further.</p>
+  </div>
+</section>
+<section class="turn turn-user" id="turn-7">
+  <div class="turn-role">User</div>
+  <div class="turn-body">
+<p>1. good. Still missing the code preview, but seems like an agy limitation.</p>
+<p>2. good, too technical due to not expertise in the topic.</p>
+<p>3. good.</p>
+<p>I tackle a lot of topics where I am not a domain expert, so this random prompts from technical topics are cool. In general I can follow what you are saying, but it takes me some energy. Where possible use the simplest possible explanation and avoid using jargon.</p>
+  </div>
+</section>
+<section class="turn turn-user" id="turn-8">
+  <div class="turn-role">User</div>
+  <div class="turn-body">
+<p>previous response + :</p>
+<p>4. <q class="inline-quote">, and autovacuum only reclaims tuples older than the global OldestXmin horizon.</q> see what you did here. You explained one concept (MVCC), and then added an and explaining another concept. This makes it more difficult to follow, a human would not add an and here. I cannot give feedback on this because I have no idea what this topic is about, let&#x27;s move to more related domains or common kownledge to me</p>
+  </div>
+</section>
+<section class="turn turn-agent" id="turn-9">
+  <div class="turn-role">Agent</div>
+  <div class="turn-body">
+<p>Here is <strong>Round 4</strong>—all 3 outputs with plain language, one idea per sentence, zero jargon, and real <code>git diff</code> preview <em>(note: our Antigravity hook can feed <code>git diff</code> straight to the second LLM, so code previews do work in <code>agy</code>)</em>:</p>
+<hr />
+<h3>Case 1 (Re-check) — Data / A/B Test Readout <em>(413w → 194w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Give me an interim readout of pricing experiment <code>exp_pricing_annual_v3</code> from Snowflake.</p></blockquote>
+<p>The current run is invalid. Do not ship it.</p>
+<p>A client script bug broke the random split. Variant B&#x27;s script times out on mobile Safari. Those users silently fall back to Control. Control has 54.2% of users. Variant B has 45.8%. Because mobile Safari traffic is pushed into Control, the apparent gains likely reflect device mix rather than the pricing change.</p>
+<p>The test is also on day 4 of 14. It has not yet covered a weekend business cycle. Early results carry a higher risk of false positives.</p>
+<p>Observed metrics across 31,480 users, though unreliable:</p>
+<div class="table-wrap"><table><thead><tr><th>Metric</th><th>Control</th><th>Variant B</th><th>Change</th></tr></thead><tbody><tr><td>Signup conversion</td><td>6.22%</td><td>6.52%</td><td>+4.8% relative</td></tr><tr><td>Self-Serve Pro</td><td>—</td><td>—</td><td>+7.1%</td></tr><tr><td>Annual plan share</td><td>34%</td><td>51%</td><td>+17 percentage points</td></tr></tbody></table></div>
+<p>Variant B defaults to the annual toggle with a 20% savings badge. Accounts with more than 50 seats show a negative signal under this framing. Revenue per visitor for those larger buyers dropped 1.9% from \$420 to \$412. Pricing-page exits in that segment also rose 14%.</p>
+<hr />
+<h3>Case 2 (New) — Coding Fix with Real Diff <em>(151w → 101w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Fix the timeout bug in our Stripe client retry loop.</p></blockquote>
+<p>Updated <code>post_invoice</code> in <code>src/billing/client.py</code>.</p>
+<pre><code class="language-diff">--- a/src/billing/client.py
++++ b/src/billing/client.py
+@@ -18,9 +18,12 @@ def post_invoice(payload):
+-    for attempt in range(5):
+-        resp = httpx.post(URL, json=payload, timeout=15)
+-        if resp.status_code &lt; 500:
++    for attempt in range(3):
++        resp = httpx.post(URL, json=payload, timeout=5)
++        if resp.status_code == 429:
++            time.sleep(int(resp.headers.get(&#x27;Retry-After&#x27;, 2)))
++            continue
++        if resp.status_code &lt; 500:
+             return resp
+-        time.sleep(2 ** attempt)
++        time.sleep(1.5 * (attempt + 1))</code></pre>
+<p><code>Retry-After</code> is parsed directly as an integer with no upper limit. A large header value will block the caller for that full duration. A non-integer header value will raise an error.</p>
+<hr />
+<h3>Case 3 (New) — Knowledge Query: LLM Prompt Caching <em>(1,011w → 457w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> How does LLM prompt caching actually make agent calls faster and cheaper, and what silently breaks cache hits in long agent loops?</p></blockquote>
+<p>Before generating a reply, a language model reads the entire input prompt. It computes an internal attention state for every token. Reading a long prompt from scratch is slow and compute-heavy. Agent loops repeat this work because each turn resends the system prompt, tool definitions, and prior messages with only a small update at the end.</p>
+<p>Prompt caching saves that computed attention state on the server. The saved state is keyed by the exact sequence of tokens from the start of the prompt. On the next turn, the server loads the saved state and processes only the new tokens at the end. This cuts the wait time before the first output token appears. Output generation speed per token stays mostly the same. Providers also bill cached input tokens at a steep discount, typically 50% to 90% below standard input rates. Over a long agent run, total input cost scales with the new tokens added rather than growing quadratically with each turn.</p>
+<p>Caching depends on an exact match from the very first token forward. A single changed token invalidates the cached state for everything that follows it. Requests still succeed normally on a miss. Cache breaks therefore stay silent unless you inspect usage metadata for cached token counts.</p>
+<p>Common causes of silent cache misses in agent loops include:</p>
+<ul>
+<li><strong>Volatile data in the system prompt:</strong> Live timestamps, request IDs, or changing workspace summaries placed in the system prompt invalidate the entire conversation on every turn.</li>
+<li><strong>Mutating or unstable tool definitions:</strong> Tool schemas usually appear before conversation messages. Adding or removing tools mid-loop wipes out the cache for the whole history. Serializing tool schemas with inconsistent key or tool ordering has the same effect.</li>
+<li><strong>In-place history edits:</strong> Sliding-window truncation drops the oldest messages. That shifts the prefix and causes a full miss on every step. Retroactively editing an old message or replacing a past file read with a placeholder breaks the cache from that turn onward. Frequent re-summarization also resets the prefix.</li>
+<li><strong>Serialization and parameter drift:</strong> Re-formatting JSON arguments with inconsistent whitespace or key order breaks exact token matching. Changing system instructions, toggling reasoning modes, or switching models mid-loop invalidates the prefix. On APIs that use explicit cache markers, forgetting to move the marker forward leaves new history uncached.</li>
+<li><strong>Cache expiration during slow steps:</strong> Server caches expire after a short inactivity window, often five minutes. Long tool runs, human approval pauses, or retry backoffs can exceed that window.</li>
+<li><strong>Minimum size and routing misses:</strong> Prefixes shorter than a provider&#x27;s minimum threshold are not cached. That minimum is often 1,024 to 4,096 tokens. On multi-server setups, load balancers without sticky routing can send the next turn to a server that does not hold the cached state.</li>
+</ul>
+<hr />
+<p>How do these 3 feel? Are we getting close, or is anything still choppy, too long, or off-tone?</p>
+  </div>
+</section>
+<section class="turn turn-user" id="turn-10">
+  <div class="turn-role">User</div>
+  <div class="turn-body">
+<p>We are getting close.</p>
+<p>In 3, I did a knowledge query, and while the response is brief, and quite good, it is hard for someone who is new to a topic to read the wall of text. Diagrams, simplifications, or other resources that educators use from first principles might help me understand better</p>
+  </div>
+</section>
+<section class="turn turn-agent" id="turn-11">
+  <div class="turn-role">Agent</div>
+  <div class="turn-body">
+<p>Here is <strong>Round 5</strong>—re-checking Prompt Caching alongside a new JWT vs. Session Cookie knowledge query and an N+1 coding fix with diff:</p>
+<hr />
+<h3>Case 1 (Re-check) — Knowledge Query: LLM Prompt Caching <em>(1,011w → 426w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> How does LLM prompt caching actually make agent calls faster and cheaper, and what silently breaks cache hits in long agent loops?</p></blockquote>
+<p>Prompt caching works like keeping a book open to your last bookmark instead of re-reading every prior chapter before reading the next page.</p>
+<p><strong>How it makes agent calls faster and cheaper</strong></p>
+<p>Before generating a reply, a model reads the entire prompt and builds an internal memory state for every token. In an agent loop, each turn appends a small tool result to a large unchanged history. Prompt caching saves that internal state on the server. It keys the saved state by the exact token sequence starting from token zero.</p>
+<pre><code class="language-text">Without cache: [System + Tools + History (re-read all)] + [New turn] -&gt; slow start, full price
+With cache:    [System + Tools + History (loaded)]     + [New turn] -&gt; fast start, 50-90% off cached tokens</code></pre>
+<p>On the next turn, the server loads the saved state and processes only the new tokens at the end. Time to the first output token drops sharply because the model skips re-reading the prefix. Output generation speed per token stays roughly the same. Providers discount cached input tokens by 50% to 90% because they skip that compute work. Over a long loop, you pay mainly for new tokens instead of paying to re-read the growing history on every turn.</p>
+<p><strong>What silently breaks cache hits</strong></p>
+<p>Every token&#x27;s saved state depends on all tokens before it. Changing a single token at any point invalidates the cache from that position to the end. Providers still return normal replies on a miss. You only spot a miss by checking cached token counts in the usage metadata.</p>
+<div class="table-wrap"><table><thead><tr><th>Culprit</th><th>How it breaks the cache</th></tr></thead><tbody><tr><td><strong>Volatile system prompt</strong></td><td>Timestamps, trace IDs, or live status summaries at the top invalidate the whole prompt every turn.</td></tr><tr><td><strong>Changing tool definitions</strong></td><td>Tool schemas sit before messages. Adding tools, removing tools, or unsorted JSON keys wipe the entire history cache.</td></tr><tr><td><strong>In-place history edits</strong></td><td>Sliding-window truncation shifts token positions at the start. Retroactively editing or summarizing old tool outputs breaks the cache from that turn onward.</td></tr><tr><td><strong>Parameter or marker drift</strong></td><td>Toggling thinking modes, switching models mid-loop, or forgetting to advance explicit cache markers forces a miss.</td></tr><tr><td><strong>Cache expiration</strong></td><td>Caches expire after a short idle window, often 5 minutes. Long builds, human approvals, or retry delays let the cache expire between turns.</td></tr><tr><td><strong>Size and routing limits</strong></td><td>Prefixes under 1,024 to 4,096 tokens are not cached. Load balancers that send turns to different server replicas miss the local cache.</td></tr></tbody></table></div>
+<hr />
+<h3>Case 2 (New) — Knowledge Query: Session Cookies vs. JWTs <em>(690w → 340w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> How do session cookies and JWTs differ for web login, and why is it hard to log someone out immediately with a JWT?</p></blockquote>
+<p>A session cookie is a coat-check ticket that the server looks up in its own records on every request. A JWT is a signed pass that carries your user info and expiration time right inside the token.</p>
+<pre><code class="language-text">Session cookie:  Browser --[ ID #482 ]------------------&gt; Server --&gt; Checks DB/cache ----&gt; Allowed
+JWT:             Browser --[ User + Exp + Signature ]---&gt; Server --&gt; Verifies signature --&gt; Allowed</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Feature</th><th>Session Cookie</th><th>JWT</th></tr></thead><tbody><tr><td>Where login state lives</td><td>Server database or cache</td><td>Inside the token on the client</td></tr><tr><td>Check per request</td><td>Database lookup</td><td>Signature math check</td></tr><tr><td>Who can read the data</td><td>Only the server</td><td>Anyone holding the token</td></tr><tr><td>Revoking access early</td><td>Delete the server record</td><td>Hard without extra tracking</td></tr></tbody></table></div>
+<h3>Why immediate logout is hard with a JWT</h3>
+<p>When a user logs out, the server deletes the session cookie record. Any stolen copy of that cookie stops working right away because the lookup fails.</p>
+<p>With a JWT, the server keeps no list of active tokens. Deleting the token from the browser only logs out that one device. The token itself stays valid until its built-in expiration time runs out.</p>
+<p>Anyone holding a copied token can still use it during that window. Password resets and account bans face the same gap.</p>
+<h3>Common workarounds and their tradeoffs</h3>
+<ul>
+<li><strong>Short-lived JWTs with refresh tokens:</strong> The access token expires in a few minutes. A database-backed refresh token issues new ones. Logging out deletes the refresh token, though the current access token still works until it expires.</li>
+<li><strong>Denylist:</strong> The server stores revoked token IDs in a fast cache until their expiration time passes.</li>
+<li><strong>Token version:</strong> The server tracks a version number per user and rejects tokens with an older number.</li>
+</ul>
+<p>Both the denylist and token version require a server lookup on every request. That lookup removes the main benefit of avoiding a database check in the first place.</p>
+<hr />
+<h3>Case 3 (New) — Coding Fix with Diff <em>(127w → 93w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Fix the slow <code>/api/orders</code> endpoint.</p></blockquote>
+<p><code>list_orders</code> in <code>src/orders/repo.py</code> was running a separate database query for each order&#x27;s items. Replacing that loop with <code>selectinload(Order.items)</code> fetches all items in one batched query. Local <code>/api/orders</code> latency drops from 1.8s to 45ms.</p>
+<pre><code class="language-diff">--- a/src/orders/repo.py
++++ b/src/orders/repo.py
+-    orders = db.query(Order).filter_by(org_id=org_id).limit(limit).all()
+-    for o in orders:
+-        o.items = db.query(OrderItem).filter_by(order_id=o.id).all()
+-    return orders
++    return (
++        db.query(Order).options(selectinload(Order.items))
++        .filter_by(org_id=org_id).limit(limit).all()
++    )</code></pre>
+<p>This loads all <code>OrderItem</code> rows for the returned orders into memory at once with no per-order cap. Orders with thousands of items will still cause memory and payload spikes.</p>
+<hr />
+<p>How do these 3 feel? Are you happy enough to see the skill (and run the controlled 1-pass vs. 2-pass benchmark with it), or is there anything else you want to tweak first?</p>
+  </div>
+</section>
+<section class="turn turn-user" id="turn-12">
+  <div class="turn-role">User</div>
+  <div class="turn-body">
+<blockquote class="quote-ref"><p>A session cookie is a coat-check ticket that the server looks up in its own records on every request. A JWT is a signed pass that carries your user info and expiration time right inside the token.</p></blockquote>
+<p>i don&#x27;t understand this metaphor at all. Now you are hard settling the structure of your response to satisfy my feedback. You are also not generating any visual resource, you are just doing a diagram, and this might or might not make sense in different situations, while it seems that now you are always putting it. I am not sure what the conditions for adding it or not should be, I feel like for humans it is natural to understand these things.</p>
+<p>For the diff, it&#x27;s cool, I wonder how the skill will work, once I ask for a deeper inspection of the bug. Will it give me a mroe detailed response? The goal is to be concise by default, and only ask for the details that I want</p>
+  </div>
+</section>
+<section class="turn turn-agent" id="turn-13">
+  <div class="turn-role">Agent</div>
+  <div class="turn-body">
+<p>Good catch—I overfit the hidden skill into forcing metaphors and diagrams. I&#x27;m dialing it back to pure intent-based rules and running <strong>Round 6</strong> to test two things:</p>
+<ol>
+<li>Re-checking JWT vs. session cookies without forced metaphors/diagrams.</li>
+<li>Testing <strong>deep-on-demand</strong>: asking for a deep inspection of the double-refund race condition to verify the skill expands cleanly when you ask for detail, while staying concise by default.</li>
+</ol>
+  </div>
+</section>
+<section class="turn turn-agent" id="turn-14">
+  <div class="turn-role">Agent</div>
+  <div class="turn-body">
+<p>Here is <strong>Round 6</strong>—testing natural clarity (no forced metaphors/diagrams), <strong>deep-on-demand</strong>, and <strong>concise-by-default</strong> with the exact same hidden skill:</p>
+<hr />
+<h3>Case 1 (Re-check) — Knowledge Query: Session Cookies vs. JWTs <em>(690w → 359w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> How do session cookies and JWTs differ for web login, and why is it hard to log someone out immediately with a JWT?</p></blockquote>
+<h3>How They Differ</h3>
+<p>Session cookies and JSON Web Tokens differ in where authentication state lives.</p>
+<p>A <strong>session cookie</strong> holds only a random ID in the browser. The server stores the user&#x27;s login data in a database or cache. On each request, the server looks up that ID to identify the user.</p>
+<p>A <strong>JWT</strong> holds the user&#x27;s data and an expiration time inside the token itself. The server signs the token with a secret key. On each request, the server verifies the signature mathematically without querying a database.</p>
+<div class="table-wrap"><table><thead><tr><th>Aspect</th><th>Session Cookie</th><th>JWT</th></tr></thead><tbody><tr><td><strong>State location</strong></td><td>Server database or cache</td><td>Client token</td></tr><tr><td><strong>Request check</strong></td><td>Database lookup</td><td>Signature verification</td></tr><tr><td><strong>Data visibility</strong></td><td>Hidden from the client</td><td>Readable by the client</td></tr><tr><td><strong>Cross-service use</strong></td><td>Requires a shared session store</td><td>Any service with the public key can verify</td></tr><tr><td><strong>Immediate revocation</strong></td><td>Easy</td><td>Hard</td></tr></tbody></table></div>
+<h3>Why Immediate Logout Is Hard with a JWT</h3>
+<p>A server does not keep a record of active JWTs. It trusts any token that has a valid signature and an unexpired timestamp.</p>
+<p>Deleting a JWT from the browser logs out that device. However, any copy of that token remains valid until it expires. This creates risk if a token is stolen, a password is changed, or an admin bans an account.</p>
+<p>Apps work around this in three ways:</p>
+<ul>
+<li><strong>Short-lived access tokens with refresh tokens:</strong> The access JWT expires in a few minutes. A revocable refresh token in the database issues new ones. Deleting the refresh token blocks new logins. The current access token still works until it expires.</li>
+<li><strong>Denylist:</strong> Each JWT gets a unique ID. On logout, the server saves that ID in a fast cache until it expires. Requests carrying a listed ID are rejected.</li>
+<li><strong>Token versioning:</strong> The server stores a version number or logout timestamp per user. It rejects any token carrying an older value.</li>
+</ul>
+<p>Both the denylist and token versioning require a server lookup on every request. That lookup removes the stateless benefit of using a JWT.</p>
+<hr />
+<h3>Case 2 (New) — Explicit Deep-Dive Pull <em>(1,123w → 922w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Go deeper on the double-refund race condition in <code>src/payments/refunds.py</code>. Walk me through step by step how two concurrent refund requests actually cause an over-refund under Postgres default <code>READ COMMITTED</code>, and explain exactly how <code>SELECT ... FOR UPDATE</code> prevents it and any lock tradeoff I should know.</p></blockquote>
+<h3>Why the race happens under <code>READ COMMITTED</code></h3>
+<p>Refund handlers typically follow a check-then-act sequence:</p>
+<ol>
+<li>Read the payment&#x27;s <code>amount</code> and <code>refunded_amount</code>.</li>
+<li>Verify in Python that <code>refunded_amount + requested_amount &lt;= amount</code>.</li>
+<li>Insert the new refund row and update <code>payments.refunded_amount</code>.</li>
+<li>Commit the transaction.</li>
+</ol>
+<p>Under Postgres&#x27;s default <code>READ COMMITTED</code> isolation level, each statement sees a snapshot of data committed before that statement began. Plain <code>SELECT</code> statements acquire no row-level locks. Two concurrent transactions can read the same pre-commit balance and both pass the Python check.</p>
+<hr />
+<h3>Step-by-step over-refund timeline</h3>
+<p>Suppose payment <code>#42</code> has <code>amount = $100</code> and <code>refunded_amount = $0</code>. Two concurrent transactions, Tx A and Tx B, each attempt to refund <code>$80</code>.</p>
+<div class="table-wrap"><table><thead><tr><th>Step</th><th>Tx A</th><th>Tx B</th><th>Committed <code>refunded_amount</code></th></tr></thead><tbody><tr><td><strong>T1</strong></td><td><code>BEGIN</code></td><td></td><td><code>0</code></td></tr><tr><td><strong>T2</strong></td><td><code>SELECT amount, refunded_amount FROM payments WHERE id = 42</code> returns <code>100, 0</code></td><td></td><td><code>0</code></td></tr><tr><td><strong>T3</strong></td><td></td><td><code>BEGIN</code></td><td><code>0</code></td></tr><tr><td><strong>T4</strong></td><td></td><td><code>SELECT amount, refunded_amount FROM payments WHERE id = 42</code> returns <code>100, 0</code></td><td><code>0</code></td></tr><tr><td><strong>T5</strong></td><td>Python check <code>0 + 80 &lt;= 100</code> passes</td><td>Python check <code>0 + 80 &lt;= 100</code> passes</td><td><code>0</code></td></tr><tr><td><strong>T6</strong></td><td>Inserts <code>$80</code> refund row and runs <code>UPDATE payments SET refunded_amount = refunded_amount + 80 WHERE id = 42</code></td><td></td><td><code>0</code>, row locked by Tx A</td></tr><tr><td><strong>T7</strong></td><td><code>COMMIT</code> releases row lock</td><td></td><td><code>80</code></td></tr><tr><td><strong>T8</strong></td><td></td><td>Inserts <code>$80</code> refund row and runs <code>UPDATE payments SET refunded_amount = refunded_amount + 80 WHERE id = 42</code></td><td><code>80</code>, row locked by Tx B</td></tr><tr><td><strong>T9</strong></td><td></td><td><code>COMMIT</code></td><td><code>160</code></td></tr></tbody></table></div>
+<p>Even if Tx B reaches its <code>UPDATE</code> before Tx A commits, the over-refund still happens. Tx B blocks on Tx A&#x27;s row lock. Once Tx A commits, Postgres re-evaluates Tx B&#x27;s <code>WHERE id = 42</code> clause against the newly committed row. Because <code>id = 42</code> still matches, Postgres adds <code>80</code> onto <code>80</code> and commits <code>$160</code>.</p>
+<p>If Python instead writes a precomputed value like <code>SET refunded_amount = 80</code>, Tx B overwrites Tx A&#x27;s update. <code>payments.refunded_amount</code> ends up at <code>$80</code> while two <code>$80</code> refund rows exist.</p>
+<hr />
+<h3>How <code>SELECT ... FOR UPDATE</code> prevents it</h3>
+<p>Adding <code>FOR UPDATE</code> to the initial read turns the check-then-act into a serialized critical section for that payment row:</p>
+<pre><code class="language-sql">SELECT amount, refunded_amount
+FROM payments
+WHERE id = 42
+FOR UPDATE;</code></pre>
+<p>With <code>FOR UPDATE</code>, the same two requests execute sequentially:</p>
+<ol>
+<li><strong>T1:</strong> Tx A runs <code>SELECT ... FOR UPDATE</code> on payment <code>42</code>. Postgres acquires an exclusive row lock on row <code>42</code> and returns <code>100, 0</code>.</li>
+<li><strong>T2:</strong> Tx B runs <code>SELECT ... FOR UPDATE</code> on payment <code>42</code>. Because Tx A holds the row lock, Tx B blocks immediately before reading.</li>
+<li><strong>T3:</strong> Tx A passes the balance check, inserts the <code>$80</code> refund, updates <code>refunded_amount</code> to <code>80</code>, and commits. Committing releases the lock.</li>
+<li><strong>T4:</strong> Tx B unblocks. Under <code>READ COMMITTED</code>, <code>SELECT ... FOR UPDATE</code> re-fetches the latest committed version of the locked row. Tx B receives <code>100, 80</code> instead of <code>100, 0</code>.</li>
+<li><strong>T5:</strong> Tx B evaluates <code>80 + 80 &lt;= 100</code>, fails the check, and rolls back without inserting a refund.</li>
+</ol>
+<p>Always lock the parent <code>payments</code> row rather than <code>refunds</code>. <code>SELECT ... FOR UPDATE</code> only locks existing rows. It cannot lock gaps or prevent concurrent inserts into <code>refunds</code>. Locking the single parent row acts as a per-payment mutex.</p>
+<hr />
+<h3>Lock tradeoffs</h3>
+<h4>Never hold the lock across external API calls</h4>
+<p>Calling Stripe or Adyen inside the database transaction keeps the row lock and a connection pool slot open for the entire HTTP round-trip. Under load, slow gateway responses cause lock queues and exhaust the connection pool.</p>
+<p>Split the flow into three steps instead:</p>
+<ol>
+<li><strong>Short locking transaction:</strong> Lock the <code>payments</code> row, validate the balance, insert a <code>pending</code> refund row, reserve the amount, and commit.</li>
+<li><strong>External call outside any transaction:</strong> Call the payment gateway using an idempotency key.</li>
+<li><strong>Short finalization transaction:</strong> Mark the refund <code>succeeded</code>, or mark it <code>failed</code> and release the reserved amount.</li>
+</ol>
+<h4>Lock wait timeouts</h4>
+<p>Concurrent requests for the same payment queue behind the lock. Postgres waits indefinitely by default unless <code>statement_timeout</code> or <code>lock_timeout</code> is configured. Set <code>SET LOCAL lock_timeout = &#x27;2s&#x27;</code> or use <code>FOR UPDATE NOWAIT</code> to fail fast with HTTP <code>409 Conflict</code> instead of piling up worker threads.</p>
+<h4>Foreign-key contention with <code>FOR UPDATE</code></h4>
+<p><code>FOR UPDATE</code> conflicts with <code>FOR KEY SHARE</code> locks. Any concurrent insert into a child table referencing <code>payments.id</code>—such as <code>payment_events</code>, <code>audit_logs</code>, or <code>webhooks</code>—acquires a <code>FOR KEY SHARE</code> lock on the parent <code>payments</code> row and blocks.</p>
+<p>If the refund transaction never updates the primary or unique key of <code>payments</code>, use <code>SELECT ... FOR NO KEY UPDATE</code>. It still blocks concurrent refund transactions from overlapping while letting child-table inserts proceed unblocked.</p>
+<h4>Deadlock risk</h4>
+<p>Locking <code>payments</code> and <code>orders</code> in opposite orders across different code paths causes Postgres to abort one transaction with a <code>40P01</code> deadlock error. Enforce a single lock acquisition order across the codebase, such as locking parent entities before children or sorting IDs before locking multiple rows.</p>
+<h4>Defense in depth</h4>
+<p>Row locking prevents concurrent races, while two schema constraints cover other failure modes:</p>
+<ul>
+<li>A <code>CHECK (refunded_amount &lt;= amount)</code> constraint on <code>payments</code> stops any code path that forgets row locking from committing an over-refund.</li>
+<li>A <code>UNIQUE</code> idempotency key on refund requests stops client retries from creating sequential double-refunds after the first transaction commits.</li>
+</ul>
+<hr />
+<h3>Case 3 (Contrast) — Concise by Default <em>(127w → 80w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Fix the slow <code>/api/orders</code> endpoint.</p></blockquote>
+<p>Fixed the N+1 query in <code>list_orders</code> in <code>src/orders/repo.py</code>. Local <code>/api/orders</code> latency dropped from <strong>1.8s</strong> to <strong>45ms</strong>. All 22 unit tests passed.</p>
+<pre><code class="language-diff">-    orders = db.query(Order).filter_by(org_id=org_id).limit(limit).all()
+-    for o in orders:
+-        o.items = db.query(OrderItem).filter_by(order_id=o.id).all()
+-    return orders
++    return (
++        db.query(Order).options(selectinload(Order.items))
++        .filter_by(org_id=org_id).limit(limit).all()
++    )</code></pre>
+<p><strong>Trade-off:</strong> <code>selectinload</code> loads every <code>OrderItem</code> for the returned orders into memory in one batch. There is no per-order item limit. Orders with thousands of items can still cause memory or payload spikes.</p>
+<hr />
+<p>How does this round feel—especially the shift between <strong>concise-by-default</strong> (Case 3), <strong>unforced clarity</strong> (Case 1), and <strong>deep-on-demand</strong> (Case 2)?</p>
+  </div>
+</section>
+<section class="turn turn-user" id="turn-15">
+  <div class="turn-role">User</div>
+  <div class="turn-body">
+<blockquote class="quote-ref"><p>They</p></blockquote>
+<p>LLMs use they, and these clauses a lot, but this makes it hard. If i wrote this, I would write:How cookes and JWT differ</p>
+<blockquote class="quote-ref"><p>where</p></blockquote>
+<p>You also overuse where which... clauses. Instead try to be more direct. Session cookies and JSON Web Tokens save authentication state in different places.</p>
+<blockquote class="quote-ref"><p>Why the race happens under READ COMMITTED</p></blockquote>
+<p>You also do this a lot. Why it doesn&#x27;t work, and where it breaks. It really pisses me off. Instead a human would be more simple, I don&#x27;t know what it would put to be honest</p>
+  </div>
+</section>
+<section class="turn turn-agent" id="turn-16">
+  <div class="turn-role">Agent</div>
+  <div class="turn-body">
+<p>Got all three:</p>
+<ul>
+<li>Concrete nouns over vague pronouns (<code>they</code>, <code>this</code>, <code>these</code>)</li>
+<li>Direct verbs instead of indirect <code>where</code> / <code>which</code> framing</li>
+<li>Drop blog-post headings (<code>Why X happens</code>, <code>How X works</code>) for bare short labels or no heading at all</li>
+</ul>
+<p>Running <strong>Round 7</strong> on Cookies vs. JWTs, the deep-dive refund race, and a fresh K8s worker OOM debugging case—ready in ~20s.</p>
+  </div>
+</section>
+<section class="turn turn-agent" id="turn-17">
+  <div class="turn-role">Agent</div>
+  <div class="turn-body">
+<p>Here is <strong>Round 7</strong> with concrete nouns, direct verbs, and bare short section labels:</p>
+<hr />
+<h3>Case 1 (Re-check) — Session Cookies vs. JWTs <em>(690w → 363w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> How do session cookies and JWTs differ for web login, and why is it hard to log someone out immediately with a JWT?</p></blockquote>
+<p>Session cookies store login state on the server. JSON Web Tokens store login state inside the token itself. A JWT can still travel inside a cookie. The real difference is an opaque server-side session ID versus a self-contained signed token.</p>
+<p>With a session cookie, the server saves a session record in a database or cache and sends a random session ID to the browser. On each request, the server looks up the session ID to verify the user.</p>
+<p>With a JWT, the server encodes user claims and an expiration time into a payload and signs the payload with a secret or private key. On each request, the server verifies the signature and expiration locally without querying a database.</p>
+<div class="table-wrap"><table><thead><tr><th>Aspect</th><th>Session cookie</th><th>JWT</th></tr></thead><tbody><tr><td>State location</td><td>Server database or cache</td><td>Client token</td></tr><tr><td>Per-request check</td><td>Store lookup</td><td>Signature verification</td></tr><tr><td>Payload visibility</td><td>Opaque ID</td><td>Readable Base64 payload</td></tr><tr><td>Multi-service auth</td><td>Requires shared store access</td><td>Any service with public key can verify</td></tr><tr><td>Revocation</td><td>Delete the session record</td><td>Not built in</td></tr></tbody></table></div>
+<p><strong>Immediate logout</strong></p>
+<p>Servers trust a JWT based purely on its signature and expiration timestamp. The server keeps no record of active tokens.</p>
+<p>Removing a JWT from the browser only logs out that specific client. The token string stays valid until its expiration time passes. Stolen tokens remain usable after logout. Password resets or account bans also fail to invalidate active tokens.</p>
+<p><strong>Common workarounds</strong></p>
+<ul>
+<li><strong>Short-lived JWTs with refresh tokens:</strong> Access JWTs expire in a few minutes. A database-backed refresh token handles renewal. Deleting the refresh token blocks new access tokens. The existing access JWT still works until its short timer expires.</li>
+<li><strong>Token denylist:</strong> The server stores revoked token IDs in a cache like Redis until their expiration time and checks the cache on every request.</li>
+<li><strong>Token version check:</strong> The server stores a counter or logout timestamp per user and rejects any JWT carrying an older value.</li>
+</ul>
+<p>Denylists and version checks reintroduce a server-side lookup on every request. The lookup removes the stateless scaling benefit of JWTs.</p>
+<hr />
+<h3>Case 2 (Re-check) — Deep-Dive Pull: Double-Refund Race <em>(1,123w → 799w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Go deeper on the double-refund race condition in <code>src/payments/refunds.py</code>. Walk me through step by step how two concurrent refund requests actually cause an over-refund under Postgres default <code>READ COMMITTED</code>, and explain exactly how <code>SELECT ... FOR UPDATE</code> prevents it and any lock tradeoff I should know.</p></blockquote>
+<details>
+<summary>Expand full deep-dive output (799 words)</summary>
+<h3>Race condition mechanism</h3>
+<p>Under Postgres <code>READ COMMITTED</code>, each statement reads a snapshot of data committed before that statement begins. Plain <code>SELECT</code> statements acquire no row-level locks. Two concurrent refund requests both read the same pre-commit balance and both pass the application check.</p>
+<h3>Over-refund timeline</h3>
+<p>Assume payment <code>#42</code> has <code>amount = $100</code> and <code>refunded_amount = $0</code>. Two concurrent transactions, Tx A and Tx B, each attempt an <code>$80</code> refund.</p>
+<div class="table-wrap"><table><thead><tr><th>Step</th><th>Tx A</th><th>Tx B</th><th>Committed <code>refunded_amount</code></th></tr></thead><tbody><tr><td>T1</td><td><code>BEGIN</code></td><td></td><td><code>$0</code></td></tr><tr><td>T2</td><td><code>SELECT amount, refunded_amount FROM payments WHERE id = 42</code> reads <code>$100</code> and <code>$0</code></td><td></td><td><code>$0</code></td></tr><tr><td>T3</td><td></td><td><code>BEGIN</code></td><td><code>$0</code></td></tr><tr><td>T4</td><td></td><td><code>SELECT amount, refunded_amount FROM payments WHERE id = 42</code> reads <code>$100</code> and <code>$0</code></td><td><code>$0</code></td></tr><tr><td>T5</td><td>Check <code>0 + 80 &lt;= 100</code> passes</td><td>Check <code>0 + 80 &lt;= 100</code> passes</td><td><code>$0</code></td></tr><tr><td>T6</td><td>Inserts <code>$80</code> refund row and runs <code>UPDATE payments SET refunded_amount = refunded_amount + 80 WHERE id = 42</code>, acquiring the row lock</td><td></td><td><code>$0</code></td></tr><tr><td>T7</td><td><code>COMMIT</code> releases the row lock</td><td></td><td><code>$80</code></td></tr><tr><td>T8</td><td></td><td>Inserts <code>$80</code> refund row and runs <code>UPDATE payments SET refunded_amount = refunded_amount + 80 WHERE id = 42</code></td><td><code>$80</code></td></tr><tr><td>T9</td><td></td><td><code>COMMIT</code></td><td><code>$160</code></td></tr></tbody></table></div>
+<p>If Tx B reaches its <code>UPDATE</code> before Tx A commits, Tx B blocks on Tx A&#x27;s row lock. When Tx A commits, Postgres <code>READ COMMITTED</code> re-evaluates Tx B&#x27;s <code>WHERE id = 42</code> predicate against the newly committed row via <code>EvalPlanQual</code>. Because <code>id = 42</code> still matches, Postgres adds <code>$80</code> on top of <code>$80</code> and commits <code>$160</code>.</p>
+<p>If <code>refunds.py</code> writes a Python-computed total with <code>SET refunded_amount = 80</code>, Tx B overwrites Tx A&#x27;s update instead. The <code>payments</code> table shows <code>refunded_amount = $80</code> while two <code>$80</code> refund rows exist.</p>
+<h3>Prevention with <code>FOR UPDATE</code></h3>
+<p>Adding <code>FOR UPDATE</code> to the initial read turns the check-then-act sequence into a serialized critical section for that payment row:</p>
+<pre><code class="language-sql">SELECT amount, refunded_amount
+FROM payments
+WHERE id = 42
+FOR UPDATE;</code></pre>
+<ol>
+<li>Tx A runs <code>SELECT ... FOR UPDATE</code> on row <code>42</code>, acquires an exclusive row lock, and reads <code>$100</code> and <code>$0</code>.</li>
+<li>Tx B runs <code>SELECT ... FOR UPDATE</code> on row <code>42</code> and blocks before reading any balance.</li>
+<li>Tx A passes the balance check, inserts the <code>$80</code> refund, sets <code>refunded_amount</code> to <code>$80</code>, and commits.</li>
+<li>Tx A&#x27;s commit releases the row lock.</li>
+<li>Tx B unblocks, and Postgres <code>READ COMMITTED</code> re-fetches the latest committed version of row <code>42</code> with <code>refunded_amount = $80</code>.</li>
+<li>Tx B fails the check <code>80 + 80 &lt;= 100</code>, raises an error, and rolls back.</li>
+</ol>
+<p>Lock the parent <code>payments</code> row rather than <code>refunds</code>. <code>SELECT ... FOR UPDATE</code> locks only existing rows and cannot prevent concurrent <code>INSERT</code> statements into <code>refunds</code>. Locking the parent row acts as a per-payment mutex.</p>
+<h3>Lock tradeoffs</h3>
+<p><strong>Gateway calls</strong> Never hold <code>FOR UPDATE</code> across an external payment-gateway HTTP call. Slow network responses keep the row lock and a database connection pool slot occupied, causing lock queues and pool exhaustion. Split the operation into three steps:</p>
+<ol>
+<li>Lock the <code>payments</code> row with <code>FOR UPDATE</code>, validate the balance, insert a <code>pending</code> refund row, reserve the amount, and commit.</li>
+<li>Call the payment gateway outside any database transaction using an idempotency key.</li>
+<li>Open a short second transaction to mark the refund <code>succeeded</code>, or mark it <code>failed</code> and release the reserved amount.</li>
+</ol>
+<p><strong>Lock wait timeouts</strong> Concurrent requests for the same payment queue behind the active row lock. Postgres waits indefinitely by default unless <code>lock_timeout</code> or <code>statement_timeout</code> is set. Set <code>SET LOCAL lock_timeout = &#x27;2s&#x27;</code> or use <code>FOR UPDATE NOWAIT</code> to fail fast with HTTP <code>409 Conflict</code>.</p>
+<p><strong>Foreign-key contention</strong> <code>FOR UPDATE</code> conflicts with <code>FOR KEY SHARE</code> locks. Any concurrent <code>INSERT</code> into a child table referencing <code>payments</code>—such as <code>payment_events</code>, <code>audit_logs</code>, or <code>webhooks</code>—acquires <code>FOR KEY SHARE</code> on the parent <code>payments</code> row and blocks behind <code>FOR UPDATE</code>. Use <code>SELECT ... FOR NO KEY UPDATE</code> when the refund transaction never modifies primary or unique keys on <code>payments</code>. <code>FOR NO KEY UPDATE</code> blocks overlapping refund transactions while allowing child-table inserts to proceed.</p>
+<p><strong>Deadlock risk</strong> Acquiring row locks in different orders across code paths triggers Postgres deadlock detection and aborts one transaction with SQLSTATE <code>40P01</code>. For example, locking <code>payments</code> then <code>orders</code> in one endpoint and <code>orders</code> then <code>payments</code> in another creates a cycle. Enforce a single lock acquisition order across the codebase.</p>
+<p><strong>Database safeguards</strong> Add <code>CHECK (refunded_amount &lt;= amount)</code> on <code>payments</code> so any code path omitting <code>FOR UPDATE</code> cannot commit an over-refund. Add a <code>UNIQUE</code> idempotency key constraint on refund requests so client retries cannot create sequential double-refunds after the first transaction commits.</p>
+</details>
+<hr />
+<h3>Case 3 (New) — Multi-Part Debugging: Python K8s OOM <em>(1,357w → 833w)</em></h3>
+<blockquote><p><strong>Prompt:</strong> Python 3.12 Celery worker pod on K8s (cgroup v2, 2 GB limit) gets OOMKilled every ~6h even though <code>tracemalloc</code> stays flat at 420 MB. Explain likely root causes (glibc arenas, C-extensions, cgroup v2 page cache), how to confirm in &lt;5 minutes, and concrete fixes.</p></blockquote>
+<details>
+<summary>Expand full output (833 words)</summary>
+<p><code>tracemalloc</code> only tracks allocations routed through CPython&#x27;s <code>PyMem_*</code>, <code>PyObject_*</code>, and <code>PyMem_Raw*</code> APIs inside a single process. The cgroup v2 OOM killer tracks <code>memory.current</code> across all container processes, native <code>malloc</code> and <code>mmap</code> allocations, allocator arenas, <code>shmem</code>, <code>tmpfs</code>, and kernel memory.</p>
+<h3>Root causes</h3>
+<p><strong>glibc <code>malloc</code> fragmentation and arenas.</strong> CPython&#x27;s <code>pymalloc</code> handles objects up to 512 bytes, while larger objects and C extensions call glibc <code>malloc</code>. On 64-bit Linux, glibc raises <code>M_MMAP_THRESHOLD</code> dynamically up to 32 MB. Medium-to-large temporary buffers land on the main <code>brk</code> heap instead of <code>mmap</code>. A single long-lived object near the top of that heap blocks glibc from returning freed pages to the OS. Multi-threaded libraries also trigger up to <code>8 × host_CPU_cores</code> arenas because glibc reads the host node&#x27;s CPU count rather than the pod&#x27;s CPU limit. Each arena retains its own fragmented free lists.</p>
+<p><strong>Native C-extension pools and views.</strong> Libraries that call <code>malloc</code> or <code>mmap</code> directly bypass <code>tracemalloc</code>. PyArrow and Pandas 2.x use <code>jemalloc</code> or <code>mimalloc</code> pools that hold onto freed pages by default. Slicing a large NumPy array or Pandas DataFrame creates a view that keeps the entire parent native buffer alive. C extensions such as Pillow, <code>lxml</code>, <code>psycopg2</code>, OpenCV, OpenSSL, and gRPC can also retain or leak native buffers and handles.</p>
+<p><strong>Celery <code>prefork</code> concurrency and Copy-on-Write.</strong> <code>tracemalloc</code> measures one process, whereas <code>--pool=prefork</code> multiplies memory across every worker child. Leaving <code>--concurrency</code> unset defaults the worker count to the host node&#x27;s CPU count. Even when data is preloaded before <code>fork()</code>, Python&#x27;s reference counting and cyclic GC write to object headers on read. Those writes break Copy-on-Write and duplicate shared pages across every child.</p>
+<p><strong>cgroup v2 <code>shmem</code> and kernel memory.</strong> Clean <code>file</code> page cache is normally reclaimed before an OOMKill. By contrast, <code>shmem</code> from <code>/dev/shm</code>, <code>tmpfs</code>, or memory-backed <code>emptyDir</code> volumes cannot be reclaimed when swap is disabled. Rapid writes or heavy <code>mmap</code>ped files (<code>file_dirty</code> and <code>file_mapped</code>) can also outpace page reclaim. Leaked file descriptors, leaked sockets, or millions of uncleaned temporary files grow <code>slab_unreclaimable</code> kernel memory.</p>
+<h3>5-minute diagnosis</h3>
+<p>Exec into an elevated worker pod and run these checks in order.</p>
+<p><strong>Check cgroup v2 memory breakdown:</strong></p>
+<pre><code class="language-bash">cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.max
+grep -E &#x27;^(anon|file|shmem|slab_unreclaimable|kernel|file_dirty|file_mapped) &#x27; /sys/fs/cgroup/memory.stat</code></pre>
+<ul>
+<li>High <code>shmem</code> points to <code>/dev/shm</code> or a memory-backed <code>emptyDir</code>; inspect with <code>df -h</code> and <code>ls -lh /dev/shm</code>.</li>
+<li>High <code>slab_unreclaimable</code> or <code>kernel</code> points to file descriptor leaks (<code>ls /proc/&lt;pid&gt;/fd | wc -l</code>) or temporary file buildup.</li>
+<li>Dominant <code>anon</code> points to process memory.</li>
+</ul>
+<p><strong>Check worker process count and PSS:</strong></p>
+<pre><code class="language-bash">ps -eo pid,ppid,rss,vsz,nlwp,cmd --sort=-rss
+for p in $(pgrep -f celery); do
+  echo -n &quot;PID $p: &quot;
+  grep -E &#x27;^(Rss|Pss|Private_Dirty):&#x27; /proc/$p/smaps_rollup | tr &#x27;\n&#x27; &#x27; &#x27;
+  echo
+done</code></pre>
+<ul>
+<li>Several workers each holding moderate PSS indicates concurrency or Copy-on-Write amplification.</li>
+<li>Individual workers holding high RSS/PSS relative to <code>tracemalloc</code> indicates glibc fragmentation or native allocations.</li>
+</ul>
+<p><strong>Test glibc fragmentation inside a bloated worker:</strong></p>
+<pre><code class="language-python">import ctypes, gc, os
 
-      <section class="round">
-        <h2>Round 1 — Baseline critique</h2>
-        <p><strong>Input:</strong> Three unfiltered responses: flaky CI fix (268 words), A/B test readout (413 words), and a queue architecture comparison (1,697 words).</p>
-        <blockquote>
-          <p>User rewrite of Case 1 (268w → 37w): "Fixed both. 1. async fulfillment: There was a race condition between redis streams and the postgres assertion. I added time.sleep(2.0). 2. This is a real bug. I marked the test flaky to fix it in another PR."</p>
-          <p>Feedback: "Do not suggest next action, I know it. Give me the necessary info, if I want more I will ask you to go deeper. Do not give me info I did not ask you for."</p>
-        </blockquote>
-        <p><strong>Principle extracted:</strong> Pull-based depth, no unsolicited next-step menus, and no extra details unless asked.</p>
-      </section>
+def rss_mb():
+    with open(f&quot;/proc/{os.getpid()}/status&quot;) as f:
+        for line in f:
+            if line.startswith(&quot;VmRSS:&quot;):
+                return int(line.split()[1]) / 1024
 
-      <section class="round">
-        <h2>Round 2 — Working memory and code previews</h2>
-        <p><strong>Output change:</strong> 268w → 102w, 413w → 139w, 1,697w → 345w.</p>
-        <blockquote>
-          <p>Feedback on abstract prose describing a code fix: "Insert a small preview of the code diff for me to understand, or don't mention implementation at all."</p>
-          <p>Feedback on <code>(day 4 of 14, n = 31,480)</code> and <code>(2,000/s burst)</code>: "99% of times parentheses obfuscate the main thread. A human has limited context in their head. Also the user already mentioned this so you don't need to repeat it."</p>
-        </blockquote>
-        <p><strong>Principles extracted:</strong> Never echo user-supplied numbers. Avoid parenthetical detours and nested clauses. Show a tiny diff preview or stay high-level instead of paraphrasing code in prose.</p>
-      </section>
+before = rss_mb()
+gc.collect()
+after_gc = rss_mb()
+ctypes.CDLL(&quot;libc.so.6&quot;).malloc_trim(0)
+after_trim = rss_mb()
+print(f&quot;before={before:.1f}MB after_gc={after_gc:.1f}MB after_trim={after_trim:.1f}MB&quot;)</code></pre>
+<ul>
+<li>A sharp drop in <code>after_trim</code> confirms glibc heap fragmentation or unreturned arenas.</li>
+<li>Minimal change in <code>after_trim</code> confirms live native allocations, internal allocator pools, or <code>mmap</code>ped files.</li>
+</ul>
+<p><strong>Pinpoint native allocations:</strong></p>
+<ul>
+<li>Run <code>pmap -x &lt;bloated_pid&gt; | sort -k3 -n | tail -n 25</code> to distinguish ~64 MB <code>[anon]</code> thread arenas from a single huge <code>[heap]</code> or mapped files.</li>
+<li>Check <code>pyarrow.default_memory_pool().bytes_allocated()</code> if the workload uses PyArrow or Pandas 2.x.</li>
+<li>Profile a canary worker with <code>memray run --native -o /tmp/worker.bin -m celery -A proj worker --concurrency=1</code> and <code>memray flamegraph /tmp/worker.bin</code> to capture C and Python call stacks together.</li>
+</ul>
+<h3>Concrete fixes</h3>
+<p><strong>glibc fragmentation:</strong></p>
+<ul>
+<li>Set <code>MALLOC_ARENA_MAX=2</code> as an immediate environment variable cap.</li>
+<li>Better long-term option: install <code>libjemalloc2</code> and preload it to reduce fragmentation and return freed pages within 5 seconds:</li>
+</ul>
+<pre><code class="language-yaml">env:
+  - name: LD_PRELOAD
+    value: &quot;/usr/lib/x86_64-linux-gnu/libjemalloc.so.2&quot;
+  - name: MALLOC_CONF
+    value: &quot;background_thread:true,dirty_decay_ms:5000,muzzy_decay_ms:5000&quot;</code></pre>
+<ul>
+<li>If staying on glibc, set <code>MALLOC_MMAP_THRESHOLD_=131072</code> and <code>MALLOC_TRIM_THRESHOLD_=131072</code> so buffers over 128 KB use <code>mmap</code> and <code>munmap</code>. Optionally call <code>malloc_trim(0)</code> in a <code>task_postrun</code> signal handler.</li>
+</ul>
+<p><strong>Celery concurrency and Copy-on-Write:</strong></p>
+<ul>
+<li>Set <code>--concurrency</code> explicitly on every worker deployment.</li>
+<li>Recycle worker child processes in <code>celeryconfig.py</code>:</li>
+</ul>
+<pre><code class="language-python">worker_max_tasks_per_child = 500
+worker_max_memory_per_child = 450_000  # KB</code></pre>
+<ul>
+<li>Call <code>gc.freeze()</code> after preloading read-only objects before <code>fork()</code> so cyclic GC does not dirty shared pages.</li>
+</ul>
+<p><strong>Native C extensions:</strong></p>
+<ul>
+<li>Call <code>pyarrow.default_memory_pool().release_unused()</code> after heavy tasks, or set <code>ARROW_DEFAULT_MEMORY_POOL=system</code> alongside <code>jemalloc</code>.</li>
+<li>Call <code>.copy()</code> when retaining small slices from large NumPy arrays or Pandas DataFrames.</li>
+<li>Convert <code>object</code> string columns to <code>string[pyarrow]</code> or <code>category</code>.</li>
+<li>Route heavy ETL tasks to a dedicated deployment with <code>--concurrency=1</code> and a low <code>worker_max_tasks_per_child</code>.</li>
+<li>Wrap Pillow images, <code>lxml</code> trees, DB cursors, and HTTP/gRPC clients in context managers.</li>
+</ul>
+<p><strong>cgroup v2 <code>shmem</code> and page cache:</strong></p>
+<ul>
+<li>Replace <code>/dev/shm</code> or memory-backed <code>emptyDir</code> scratch storage with a disk-backed <code>emptyDir</code> with a <code>sizeLimit</code>, and set <code>TMPDIR=/tmp</code>.</li>
+<li>Clean up temporary files with <code>tempfile.TemporaryDirectory</code>.</li>
+<li>Alert on <code>anon + shmem</code> from <code>memory.stat</code> rather than <code>memory.current</code>.</li>
+</ul>
+</details>
+<hr />
+<p>How does Round 7 read? Ready to reveal the final skill (or spot anything else to tighten first)?</p>
+  </div>
+</section>
+<section class="turn turn-user" id="turn-18">
+  <div class="turn-role">User</div>
+  <div class="turn-body">
+<blockquote class="quote-ref"><p>The real difference is an opaque server-side session ID versus a self-contained signed token</p></blockquote>
+<p>this phrase is very loaded for explanation.</p>
+<p>it is good for now. apply a small fix, and show me</p>
+  </div>
+</section>
+<section class="turn turn-agent" id="turn-19">
+  <div class="turn-role">Agent</div>
+  <div class="turn-body">
+<p>Added the rule to unpack dense, modifier-stacked labels into plain actions, and saved the final skill to <code>skill.md</code>:</p>
+<pre><code class="language-markdown">Rewrite the response to answer the user&#x27;s prompt with minimum cognitive load and a neutral voice.
 
-      <section class="round">
-        <h2>Round 3 — Plain language and concept splicing</h2>
-        <p><strong>Output change:</strong> Parentheses dropped to zero across all five test cases, including two unseen domains (Postgres MVCC and an auth RFC synthesis).</p>
-        <blockquote>
-          <p>Feedback on A/B readout: "Too technical due to not expertise in the topic. Where possible use the simplest possible explanation and avoid using jargon."</p>
-          <p>Feedback on <code>...until no active snapshot can see them, and autovacuum only reclaims tuples older than the global OldestXmin horizon</code>: "You explained one concept, then added an 'and' explaining another concept. A human would not add an 'and' here."</p>
-        </blockquote>
-        <p><strong>Principles extracted:</strong> Write for a smart generalist without unnecessary jargon. Keep one concept per sentence without splicing thoughts via <code>, and</code> or <code>, which</code>.</p>
-      </section>
-
-      <section class="round">
-        <h2>Round 4 — Real diff preview and walls of prose</h2>
-        <p><strong>Output change:</strong> Feeding the real <code>git diff</code> produced a clean 10-line diff plus 3 short risk sentences. Plain-language A/B readout removed all statistical jargon.</p>
-        <blockquote>
-          <p>Feedback on a 457-word prompt-caching explanation: "While the response is brief and quite good, it is hard for someone who is new to a topic to read the wall of text. Diagrams, simplifications, or other resources educators use might help."</p>
-        </blockquote>
-        <p><strong>Principle extracted:</strong> Break unfamiliar explanations into small blocks and allow lightweight visuals when helpful.</p>
-      </section>
-
-      <section class="round">
-        <h2>Round 5 — Catching overfitting and testing deep-on-demand</h2>
-        <p><strong>Output change:</strong> The model added metaphors and ASCII diagrams to both knowledge queries.</p>
-        <blockquote>
-          <p>Feedback on "A session cookie is a coat-check ticket...": "I don't understand this metaphor at all. Now you are hard-settling the structure to satisfy my feedback. I wonder how the skill works once I ask for a deeper inspection."</p>
-        </blockquote>
-        <p><strong>Principles extracted:</strong> Never force metaphors or visuals; use tables or diagrams only when they beat plain words. Explicitly preserve full depth when the user asks to go deeper.</p>
-      </section>
-
-      <section class="round">
-        <h2>Round 6 — Pronouns, indirect clauses, and blog-style headings</h2>
-        <p><strong>Output change:</strong> Contrast test passed: a simple bug fix stayed at 80 words with a diff, while an explicit deep-dive request expanded cleanly to 922 words with a concurrency timeline.</p>
-        <blockquote>
-          <p>Feedback on <code>### How They Differ</code>: "LLMs use 'they' a lot. Name concrete things."</p>
-          <p>Feedback on <code>differ in where authentication state lives</code>: "You overuse 'where' and 'which' clauses. Be more direct."</p>
-          <p>Feedback on <code>### Why the race happens under READ COMMITTED</code>: "Why it doesn't work, where it breaks—a human would be simpler."</p>
-        </blockquote>
-        <p><strong>Principles extracted:</strong> Name concrete subjects instead of vague pronouns. Prefer direct subject-verb-object sentences over indirect relative clauses. Skip blog-style question headings for bare 1–3 word noun labels.</p>
-      </section>
-
-      <section class="round">
-        <h2>Round 7 — Unpacking dense noun stacks and reveal</h2>
-        <blockquote>
-          <p>Final tweak on <code>an opaque server-side session ID versus a self-contained signed token</code>: "This phrase is very loaded for explanation. Apply a small fix, and show me."</p>
-        </blockquote>
-        <p><strong>Principle extracted:</strong> Unpack modifier-stacked labels into plain actions describing what things actually do.</p>
-      </section>
-
-      <section class="round">
-        <h2>Final Result: <code>/no-bullshit</code></h2>
-        <details open>
-          <summary>View final rule set</summary>
-          <pre><code>Answer the user's prompt with minimum cognitive load and a neutral voice. Apply these same principles when asked to rewrite or condense text.
-
-Core Principles:
-- Match depth to intent: Be concise by default, giving only the core answer, tradeoffs, and genuine blockers or shortcuts. When the user explicitly asks to go deeper, give full depth on that exact topic without cutting substance.
-- Net-new signal only: Never repeat context, constraints, or numbers the user already provided. Never suggest next steps, follow-up options, or offers to help unless asked.
-- Plain, direct language: Write for a smart generalist and avoid unnecessary jargon. Unpack dense, modifier-stacked labels into plain actions that describe what things actually do. Name concrete subjects instead of vague pronouns like "they", "this", or "these" so the reader never scans backward. Prefer direct subject-verb-object sentences over indirect "where", "which", or "how" clauses.
-- One thought per sentence: Write natural, linear sentences. Avoid parenthetical asides, mid-sentence detours, conditional chains, and splicing separate concepts together with ", and" or ", which".
-- Minimal, natural structure: Avoid walls of text and keep blocks short. Skip blog-style question headings like "Why X happens" or "How X works"; omit headings when the opening sentence states the topic, or use a bare 1–3 word noun label. Use a table, diagram, or example only when it genuinely communicates faster than plain words, and never force a metaphor or visual. For code edits, show a small diff preview when implementation matters, or stay high-level instead of paraphrasing code in prose.
-- Neutral voice: No throat-clearing, step narration, AI clichés, filler transitions, or wrap-ups. Stop the moment the answer is complete.</code></pre>
-        </details>
-      </section>
+Core principles:
+- **Match depth to intent:** Be concise by default, giving only the core answer, tradeoffs, and genuine blockers or shortcuts. When the user explicitly asks to go deeper, give full depth on that exact topic without cutting substance.
+- **Net-new signal only:** Never repeat context, constraints, or numbers the user already provided. Never suggest next steps, follow-up options, or offers to help unless asked.
+- **Plain, direct language:** Write for a smart generalist and avoid unnecessary jargon. Unpack dense, modifier-stacked labels into plain actions that describe what things actually do. Name concrete subjects instead of vague pronouns like &quot;they&quot;, &quot;this&quot;, or &quot;these&quot; so the reader never scans backward. Prefer direct subject-verb-object sentences over indirect &quot;where&quot;, &quot;which&quot;, or &quot;how&quot; clauses.
+- **One thought per sentence:** Write natural, linear sentences. Avoid parenthetical asides, mid-sentence detours, conditional chains, and splicing separate concepts together with &quot;, and&quot; or &quot;, which&quot;.
+- **Minimal, natural structure:** Avoid walls of text and keep blocks short. Skip blog-style question headings like &quot;Why X happens&quot; or &quot;How X works&quot;; omit headings when the opening sentence states the topic, or use a bare 1–3 word noun label. Use a table, diagram, or example only when it genuinely communicates faster than plain words, and never force a metaphor or visual. For code edits, show a small diff preview when implementation matters, or stay high-level instead of paraphrasing code in prose.
+- **Neutral voice:** No throat-clearing, step narration, AI clichés, filler transitions, or wrap-ups. Stop the moment the answer is complete.</code></pre>
+  </div>
+</section>
+<section class="turn turn-user" id="turn-20">
+  <div class="turn-role">User</div>
+  <div class="turn-body">
+<p>this is really good.</p>
+<p>Can you call it /no-bullshit ? And can you make it pinned to the context so that it doesn&#x27;t dissappear on compaction?</p>
+  </div>
+</section>
     </article>
   </main>
 </body>

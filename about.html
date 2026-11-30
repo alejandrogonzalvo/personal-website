@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About — Alejandro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&display=swap" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="site-nav">
+    <strong><a href="index.html" style="color: inherit;">Alejandro</a></strong>
+    <nav class="nav-links">
+      <a href="index.html">Posts</a>
+      <a href="about.html" aria-current="page">About</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="about-layout">
+      <div class="about-text">
+        <h1>Hi, I'm Alejandro.</h1>
+        <p>I am a software engineer specialized in Applied AI and Agent Evals.</p>
+        <p>In my free time I am passionate about game development, data visualizations, and writing.</p>
+        <p>
+          You can write me at
+          <button type="button" class="copy-email" data-user="hi" data-domain="alegonza.dev" title="Click to copy email">hi[at]alegonza.dev</button><span class="copy-status" aria-live="polite"></span>.
+        </p>
+      </div>
+
+      <div class="about-portrait">
+        <div class="portrait-frame" tabindex="0" role="button" aria-pressed="false" aria-label="Portrait of Alejandro">
+          <canvas class="portrait-canvas"></canvas>
+          <noscript><img class="portrait-fallback" src="images/alejandro.webp" alt="Portrait of Alejandro" width="640" height="782" /></noscript>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var btn = document.querySelector(".copy-email");
+      var status = document.querySelector(".copy-status");
+      if (btn) {
+        var timer;
+        function showCopied() {
+          clearTimeout(timer);
+          status.textContent = " Copied";
+          timer = setTimeout(function () { status.textContent = ""; }, 1800);
+        }
+        btn.addEventListener("click", function () {
+          var email = btn.dataset.user + "@" + btn.dataset.domain;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(email).then(showCopied);
+          } else {
+            var ta = document.createElement("textarea");
+            ta.value = email;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+            showCopied();
+          }
+        });
+      }
+
+      var frame = document.querySelector(".portrait-frame");
+      var canvas = document.querySelector(".portrait-canvas");
+      if (!frame || !canvas) return;
+      var ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      var COLS = 74;
+      var ROWS = 54;
+      var TOTAL = COLS * ROWS;
+      var RAMP_LIGHT = "@%&8#o=+*:-.`";
+      var RAMP_DARK = "`.-:*+=o#8&%@";
+      var GRID = ".......................................................................................................................................................................................................................................................................................................................................tqlkjFEEGGJmpu........................................................unHBAAAAAAAAAAAAABEIo...................................................tIAAAAAAAAAAAAAAAABAAAABlu..............................................sGAABAAAAAAAAAAAAAAAAAABBAABHs...........................................uAAABAAAAAAAAAABAAAAABBCBBABBAAm..........................................EAAAAAAAAAAAAAADCBCBDBAAABBAABCAr........................................mAAABCBAAABBABBABCBBBDDDBAABBABCCD........................................EAABDCDDEDEDCCBBAAAAAAAAAABABBBBCAq......................................vAAAFILPQQQQPPMLJHGFGKKIJKJGFFHHMLAH......................................oABBKOPRRRSSTUVVVVUUVWVVVVUTTRRSTTEC......................................jABCLPOQRSSSTUUVVVVVVVVVVVVUUTTSRSJAt.....................................FACFOOOQRSRSTUUVVUUVVVVVVVVUUTTSRSMAq.....................................DBDHOOPQRRRSSTTUUUUVVVUUUUUUTTTSRSNAr.....................................EBFKNOOPQRSSTTUUUUUVVVVUUUUTTTTRRSOCs.....................................IAHNNNPRRSSRRTUVUUVVVVVVVWVVVUUSRRQDv...................................wxjAHNNNLHEGEDCEGJRTTUUTTRNNMLNNOSSRQI...................................xINLAHONOKJJHGFFDDEJORTTRMECBCCDEDGOTNm...................................vNNOFIPNQQMGIHCEQLMLKPUTNMKLFDGJJOOPTMMR...................................PPPILONQQQQQPPPOOQOLPUSPSOQLIKOIMRSRQRM...................................wOUNLNOPQSTTSSSRRPNMRVSQRSQRTSSUTSSRRRt....................................PQMLNPPRSUUUUTTQPONSVSQRSUTTTUUTSSRTS.....................................PRNJNPPRSUVVVUTQNMNTUSQRSTUUVVUUTSRRv.....................................PQPJLNOQRTUUSSSMPOPUVTRQSUUVVVUUTSSSx.....................................wsssLMNORRPPQRRMKJLRQOOQRTSRTUUTSRSSy.........................................LMMOPMPOOPPOMKJKLMMPRRRPNRSRQQSv..........................................MMLPPONIJKMNOPRPPRRRRRQQPMRPRPx...........................................pKMLSQQIGKMONMNNNMMMMLKLPOQQRQ............................................vJMJNSQRLKMPSVXVXVTTSKGOQRQSOu.............................................MJMJNQQPLJJKOQQRPNMLNSTSQQPP..............................................pILLJOPQOPONOPPOONOPSSSPPPO...............................................rFJLJLOQQQRQPOOPQRRRSSPPQKw...............................................tHHHIJNPQQQQRSSRRRRSRQOOMOtw.............................................iHMJGFGJLNOQSRRRSRQQRRNKLPRNKQPjv.......................................sCIOKLJHGEFILOQQPPSRQOOLILRRQNKLYECu.....................................oALUHKLLKIFDDEFIKKKLKJIHKPSSRRMKTYLDH...................................ukAKWLGLLMLKJIIGGFEFFFGGIMQSSSSQIUYMDFDG............................tqmIGFDBIXSIGMLMMLKLOOONLLLMNOQSTTSSSOVXKDEEEDEw.....................voJFDCCCCFEDFWUSGJMLMMMLLNPPPPQQRSSTTTTTSRXVGDFEEEFEGo..................rIDCCDDDEDDEDCTWUSHLMMMMMMNNNOPQRRSSSTTTTSTYSDEFEDEEEFFDEJs.............sHCDEEDDDDDDDDCJYUVSIMNMMMMMNPQQQRRRRSSSSRRUYSDDGEEEEFFFFEEDEIr.........rJCDEEDDDDDDDCDECTXUUUJMOOMMNNMOPQQQQRRRRRQSWXQDEGEEFEFFFGEDEDEEEIr......HCDEEEDDDDDCDDCDCKQSWUVMMPPNMOOONOOPPPQQQPQUXXPDEFFFEFEEFEFEDEDDEFFDHq....DEDDDEDDDDDCDDCEDMMOYUVPOQQOMNOQPPPPPQQQPSWXVMDFFFFFFEDEDDEEEEDCDEFFEEGnv.DDCDEDDDDCCCDCDFCKLITXVUQRRPOOPRQQQQQQQSVXWULDFFFFFFEEFEDEFDEEDCDEEEFFFEEJCDCEEEEDDCDCCCDFEMPQINQUWRQSRSSSRRQQQTVWXWWNDFFFFFFFEDDFDEFDEEDDDEEEEFFFFECDCEEEEDCDCBCDEEFPSUSSPMPSSVUTTTSSTUURXXWXNDGFFFFEFEDDEFCFFEEEDDDEEFEEFEEFCDDEEEDDDDDBCDFEFRUTSWVTRSUSUUTRSVUSOKKUYMDGFFFFFFEDDFDACFFEEEDDEEEEEEEEFFCDDEEEDDDDDCDDEEHUTTTWVTTSVQRRQQOOOPSTRNLDGGFEFFFEDEEDBBEFEEEEDDEEEDEEEFFFCDDEEDDDDDDBDEFDKVUSTWVTUUUTVUVVVUVUTTVKCGFFFFFFEEEEDDCCEFFFEDEEEDDEEEFFFFDCEEDDDDCDDBDEFDLWURSWWVVUTVWWWWVUUTUVLDGFEFFFFEEFDDEDBDFFFFEEEEDDDFEFFFFF";
+      var COLORS = "2113322521182229322a222d222e222d222c322c222a21183226322211132117111b211f211f221f211f211f111f111f211f211f211f211f211f211f211f222f222e322a22272113111b111f111f211f111f111f111f111f111f100f111f111f110f111f111f211f111f111f211f221f222f322f322f333943322224211c111f111f111f100f100f111f100f100f111f110f100f110f110f100f110f111f111f111f111f100f111f111f211f111f222f322f322b32242223111f111f111f111f110f100f100f110f100f100f100f110f110f111f111f110f100f111f111f111f211f221f222f211f211f111f211f211f221f322f3228211d111f111f100f110f110f110f110f111f111f100f110f111f100f111f322f221f211f222f211f222f111f100f100f111f211f211f211f211f211f322f322f32252218211f111f110f321f322f321f221f211f211f221f211f211f211f211f211f211f222f211f211f211f222f322f322f211f111f111f211f211f211f321f321f322f322e221d211f211f321f432f422f421f422f532f532f532f432f422f422f322f322f211f211f211f211f211f211f211f211f211f321f321f311f321f321f322f422f322f322f32253223221f211f221f543f854fa65fb87fc87fc97fc97fc97fc87fc87fa76f965f855f754f643f643f744f865f965f854f854f965f854f643f643f643f754f754f976f965f322f322b3227221f211f322f865fb76fc87fd98fd98fea8fea8fea9fea9feb9febafebafebafebafebafebafebafebafebafebafebafebafeb9fea9fea9fd98fd98fda8fea9fda8f644f322f322a221f322f432f965fb87fc87fd97fd98fea8fea8fea9feb9febafebafecbffcbfecbfecafecbffcbffcbffcbffcbffcbffcbffcbfebafebafeb9fea9fea9fea9fda8f865f332f4333322d322f432f644fb76fc87fc87fd97fd98fea8fea8fea9feb9febafebaffcbffcbfecafebaffcaffcaffcbffcbffcaffcaffcaffcaffbafebafeb9fea9fea9fea8fda8f976f433f4336322e322f433f754fb87fc87fc87fd97fd98fea8fea8fea8fea9feb9febafebafebafebafebaffcaffcaffcaffbaffbaffbaffbafebafebafeb9feb9feb9fea9fda8fda8f976f543f4435322d322f543f965fb76fc87fc87fc87fd98fda8fda8fea8fea9feb9febaffbafebafebafecaffcbffcbffcbffcbffbaffbaffbafebafebafeb9feb9fea9fda8fda8fda8fa87f644f5444322a322f644fa76fb76fb86fb87fc98fd98fda9fda9fd99fda9fda9febafebafebafebaffcbffcbffcbffcbffbafebafebafebafebafebafeb9feb9fea9fda8fda8fda8fb98f544f4442c763b7733229322f754fa76fb87fb87fa76f754f533f643f532f422f422f532f643f965fd98fea9fea9febafebafeb9fea9fc98fb87fa77f976f976fa77fb87fb87fda9fda8fd98fc98f544cb762b65fc76f965f322f754fb87fb87fb87f965f965f965f754f644f533f533f532f632f743f964fc87fd98feb9fea9fd98fa76f643f532f421f422f422f532f532f533f754fb87fda8fa88f5448c873d87fb76fb76f643f755fb87fb87fc97fc87fa65f743f744f644f322f533fa88fa66fa65fa65fa65fd97feb9fea9fc86fb76fa65f965f533f333f533f744f965fb76fc87fc98fda9fa87fa76dd98cd87dc87fc87f854f966fb86fb87fd97fd97fd98fd98fc97fc87fc98fc87fc87fc87fc97fc86fb76fd97febafea9fc97fda8fc87fc98fa76f754f965fb87f965fb75fd97fda8fda9fc98fd97fd86fc872d98fda8fb76f976fb76fb87fc87fd98fea9fea9fea9fea9fea9fea9fea9fd98fd87fc76fb76fd98ffbafea9fd97fd98fda9fd98fd98fda9fea9fea9fea9fea9fea9fea8fda9fda9fea8fe98ac87ec87fa76f976fb76fc87fc97fd98fea9febafebafebafebafebafea9fd98fc87fc87fc76fea9ffbafea9fd98fe98fea9febafebafebafebafebafebafeb9fea9fda8fda9febafea9dc97ed98fb86f966fa76fc87fc97fda8fea9febaffbbffbbffbafebafea9fd98fc76fb76fc87fea9ffbafea9fd98fd98fea9feaafebaffbaffbbffbbfebafebafeb9fda9fda9fea9fda97d98fd98fc97fa76fa76fb86fc87fd98fea8fea9febafebafea9fea8fea8fc76fc87fc86fd87fea9ffbafea9fd98fd98fea9febaffbaffbaffbaffbafebafebafeb9fda9fda9febafeaa3c984c889c87aa767976fa76fb76fc87fd98fd98fd97fd87fd97fe98fe98fb76fa65f955fb76fd98fd98fc87fc87fd98fea8fea9fea8fea8fea9febafebafeb9fda9fda9fda9febafdaa2a76ea76fa76fc86fd87fb76fc87fc87fc87fc87fc87fc77fb76fa65f955fa66fb76fb76fb76fc87fe98fe98fe98fd97fc86fea8fea8fda8fd98fc98fca9cdaa7976da76fa76fc87fc86fc87fb76f965fa65fb66fc76fc77fc87fd87fd98fc88fc88fd98fd98fd98fd98fd98fd97fc87fc87fc76fd98fc97fd98fc98fb9829769a76fa76fa76fd98fd97fc87f955f755f965fa76fb77fb77fb66fc77fc77fc77fb66fc66fc66fb76fb66fa65fb76fc86fc86fd98fd97fd98fc98e9764976fa76f965fb86fd98fd97fd97fa55f955f965fb87fca9fdcbffddfecbffddfecbfebafebafda9fa77f844fc86fd97fd97fd97fda8fc98fb987976c965fa76f965fb76fc97fd97fc87fb66fb55fb55fc66fc77fd88fc98fd99fc88fb77fb66fb66fc76fd98fea8fea8fd97fd97fc98fb98c9669865f965fa75f965fb87fc87fd97fc87fc87fc77fc76fd77fd88fd88fd88fd77fd77fd77fd88fd98fea8fea8fd97fc97fc97fb87d8656754f865f965f865f966fb87fd97fd97fd97fd98fd98fc88fc88fc88fd88fd98fd98fd98fd98fea8fea8fc97fc87fc87fa87fa8749665865f754f754f755f865fa76fc87fc97fd97fd98fd98fd98fda9fda9fe98fd98fe98fea8fea8fda8fc98fb87fb87fa76fb87fb999a9a43339655f965f865f744f643f644f855f966fa76fc87fd98fda9fd99fda9fda9fea9fd98fd98fd98fd98fc98fb87fa76fa76fc97fc98fa88f989fa9af99ae544955534344433e667f988f965f965f865f754f643f543f644f855fa76fb87fc88fc98fc88fc88fd99fd98fc98fb87fb87fa76f865fa75fd97fda8fd98fb87f978f878fccdf545f545f55534447434f778faabf756f965fa76f965f965f854f643f533f532f533f643f854f965f965f965fa66f965f855f855f854f965fc87fda8fda8fda8fd98fa76fa76fbbcfccdf767f444f545d5553444a434f767fbbcf878f655f966fa76fa76f966f965f855f854f854f744f743f743f643f743f743f743f743f754f954fb76fc97fda8fea9fea9fda8fd98f976fcbcfccdf889f444f444f444f545d545454464448444b444d444f444f434f666fccdfbabf766f754f966fa76fa76fa76f966f965fa76fb76fb87fb76fa76f965f965fa76fa76fb76fb87fc98fda8fea9feb9fea9fea9fda9fc98fcbcfccdf778f544f444f434f444f444f545e655255525457544b544f444f434f434f433f433f444f434f434f545fccdfccdfbabf655f865f976fa76fa76fa76fa76f976fa76fb76fc87fc87fc87fc87fc97fc98fd98fda8fda9feb9feb9feb9feb9feb9feb9fcaafdddfbbcf656f444f444f434f444f444f444f444f545e55575455544c444f434f433f433f433f333f333f333f333f433f434f434fbabfccdfccdfbabf755f966fa76fa76fa76fa76fa76fa76fa76fb87fb87fc87fc98fc98fd98fda8fda9fda9fda9feb9feb9feb9feb9fda9fdbbfddefaabf545f444f444f434f434f444f444f444f444f544f444f544f545b65545555544d444f434f433f433f333f333f333f333f333f333f333f333f434f667fccdfccdfccdfbbcf865fa76fa87fa76fa76fa76fa76fa76fb87fc87fc98fc98fc98fda8fda8fda8fda9fda9fda9fda9fda9fda9fcaafccdfddefaabf444f434f544f444f434f434f444f444f444f544f444f434f434f444f544f555d65555556555c444f433f434f433f434f333f433f333f333f433f333f333f333f434f434faabfccdfccdfccdfccdf966fa77fb87fb87fa76fa76fb87fa76fa76fb87fc88fc98fc98fc98fc98fd98fda8fda8fd98fda8fca9fcbbfddefddefaabf545f444f544f444f444f444f444f444f444f444f444f444f434f434f433f434f444f545f555d6556444c444f434f433f433f434f433f333f333f333f333f333f333f333f333f333f434f767f99bfbacfdcdfccdfccdfa77fa77fb87fc98fb87fa76fb87fb87fb87fb87fb87fb87fc88fc98fc98fc98fc98fc98fc98fc99fcccfddefccdf99af444f444f444f544f545f444f444f434f444f444f444f444f434f434f434f333f333f434f444f544f544f555e6566433f333f333f333f433f434f434f333f333f333f333f323f333f333f333f434f434f667f88af99afdddfdddfccdfb99fb87fc98fc98fb87fa76fb86fc87fc97fc87fc98fc98fc98fc98fc98fc98fc98fc98fcbbfddefddefccdf889f444f444f544f444f444f444f444f434f333f434f333f434f444f434f434f434f333f333f433f444f444f544f544f544f555f65596563333f333f333f433f434f434f434f333f333f333f333f323f333f333f333f434f434f667f678f778fccdfccdfccdfcbcfc99fd98fd98fc98fb87fc97fc98fd98fd98fd98fc98fc98fc98fd98fc99fcaafccdfddefddefbbcf878f444f444f545f544f444f444f444f434f434f444f444f434f444f444f434f434f434f333f333f433f434f434f444f444f444f544f545f545f555d333f333f333f434f434f434f434f333f333f333f333f322f333f333f433f444f434f789f99bf99bf668f99afaabfccdfdcdfda9fd98fda9fda8fda8fda9fda9fda9fda9fd98fc98fca9fcbbfccdfddefddefddefccdf889f444f544f544f544f544f544f544f544f434f333f434f444f333f434f444f434f434f434f433f433f433f434f434f434f444f444f444f444f544f544f333f333f333f434f434f434f434f333f333f333f333f322f333f333f434f444f545f99afbbcfbbdfbbcfbbdfaabf88af99afbbbfdbafebafebafebafebafdbafda9fdaafcbbfcbcfccdfbbcfddefddefddefcddf889f444f545f544f544f444f444f444f444f444f434f333f434f444f333f444f444f434f434f434f434f434f433f434f444f444f444f444f444f444f444f444f333f333f333f434f444f434f433f333f333f333f333f322f333f333f444f444f555faabfccdfbbdfbbcfccdfccdfbbcfbbcfbbdfcbcfda9febafebafdbbfbbbfbbcfccdfccdfbbcf99af778f778fccdfcddf889f444f545f544f544f444f444f444f444f444f433f433f434f333f222f333f444f444f444f444f434f433f433f434f434f434f434f434f434f434f444f444f444f333f333f433f434f434f434f333f333f333f333f333f322f333f433f444f444f656fbbcfccdfbbdfcbcfcddfccdfccdfccdfbbcfccdfca9fbaafbacfaacfaacf99bf89af99afaabfbbcfbbcfbbcf779f778f444f545f545f444f444f444f444f444f444f434f434f444f333f323f323f434f444f444f444f444f434f433f434f434f434f434f434f434f444f444f444f544f444f333f333f433f434f434f434f333f333f333f333f333f222f333f434f444f544f767fbbcfccdfbbcfcbcfdddfcddfccdfccdfccdfccdfcbcfccdfccdfccdfccefccdfccdfccdfccdfbbdfccdfbbcf778f444f544f545f544f444f444f444f444f444f434f444f434f333f333f323f323f434f444f444f444f444f434f434f444f434f434f433f434f444f444f444f544f545f544f333f333f433f434f434f333f333f333f333f333f333f222f333f444f444f444f878fccdfccdfbbcfbbcfddefddefdddfdddfccdfccdfccdfcdefddefddefddefccdfccdfccdfccdfccdfbbcf778f444f544f444f444f444f444f444f444f434f444f444f433f434f434f333f323f333f444f444f444f444f444f434f444f434f433f433f434f444f444f444f544f545f544f444f";
+
+      // Pre-decode flat per-cell arrays for zero-allocation 60fps rendering
+      var cellKind = new Uint8Array(TOTAL); // 0 = bg, 1 = edge, 2 = solid
+      var cellLvl = new Uint8Array(TOTAL);
+      var cellColor = new Array(TOTAL);
+      var cellRand = new Float32Array(TOTAL);
+
+      var cPos = 0;
+      for (var i = 0; i < TOTAL; i++) {
+        var code = GRID.charCodeAt(i);
+        var x = i % COLS;
+        var y = (i / COLS) | 0;
+        // Deterministic spatial hash in [0, 1]
+        var h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+        cellRand[i] = h - Math.floor(h);
+
+        if (code === 46) {
+          cellKind[i] = 0;
+        } else {
+          var isEdge = code >= 97;
+          cellKind[i] = isEdge ? 1 : 2;
+          cellLvl[i] = isEdge ? code - 97 : code - 65;
+          var r = parseInt(COLORS[cPos], 16) * 17;
+          var g = parseInt(COLORS[cPos + 1], 16) * 17;
+          var b = parseInt(COLORS[cPos + 2], 16) * 17;
+          var a = (parseInt(COLORS[cPos + 3], 16) / 15).toFixed(2);
+          cellColor[i] = "rgba(" + r + "," + g + "," + b + "," + a + ")";
+          cPos += 4;
+        }
+      }
+
+      var img = new Image();
+      var imgReady = false;
+      var pendingClick = null;
+      img.onload = function () {
+        imgReady = true;
+        if (pendingClick) {
+          var p = pendingClick;
+          pendingClick = null;
+          triggerDissolve(p.x, p.y);
+        } else if (mode === "photo" && !transitioning) {
+          drawStaticPhoto();
+        }
+      };
+      img.src = "images/alejandro.webp";
+
+      var darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+      var motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+      var isDark = darkQuery.matches;
+      var fgColor = isDark ? "#e4e4e7" : "#18181b";
+
+      var cssW = 0;
+      var cssH = 0;
+      var cellW = 1;
+      var cellH = 1;
+      var fontStr = '6px "IBM Plex Mono", ui-monospace, monospace';
+
+      function syncThemeColor() {
+        isDark = darkQuery.matches;
+        var v = getComputedStyle(document.documentElement).getPropertyValue("--fg").trim();
+        fgColor = v || (isDark ? "#e4e4e7" : "#18181b");
+      }
+
+      function resize() {
+        var rect = frame.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        cssW = rect.width;
+        cssH = rect.height;
+        canvas.width = Math.round(cssW * dpr);
+        canvas.height = Math.round(cssH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cellW = cssW / COLS;
+        cellH = cssH / ROWS;
+        fontStr = (cellH * 0.98).toFixed(2) + 'px "IBM Plex Mono", ui-monospace, monospace';
+        if (mode === "photo" && !transitioning && imgReady) {
+          drawStaticPhoto();
+        } else if (motionQuery.matches && !transitioning) {
+          drawFrame(performance.now());
+        }
+      }
+
+      var mode = "ascii"; // "ascii" | "photo"
+      var transitioning = false;
+      var targetMode = "photo";
+      var transStart = 0;
+      var DURATION = 750;
+      var BAND = 0.17;
+
+      var originX = COLS * 0.5;
+      var originY = ROWS * 0.5;
+      var maxDistPx = 1;
+
+      var hovering = false;
+      var hoverAmt = 0;
+      var mouseX = -100;
+      var mouseY = -100;
+
+      var startTime = performance.now();
+      var rafId = null;
+
+      function drawStaticPhoto() {
+        ctx.clearRect(0, 0, cssW, cssH);
+        if (imgReady) {
+          ctx.drawImage(img, 0, 0, cssW, cssH);
+        }
+      }
+
+      function drawAsciiCell(x, y, sx, t, infl, ramp, rLen, alphaScale) {
+        if (sx < 0 || sx >= COLS) return;
+        var sIdx = y * COLS + sx;
+        var kind = cellKind[sIdx];
+        if (kind === 0) return;
+        if (isDark && kind === 1) return;
+
+        var lvl = cellLvl[sIdx];
+        var animate = !motionQuery.matches;
+        if (animate) {
+          lvl += Math.sin(x * 0.15 + y * 0.18 - t * 2.6) * 2.2;
+        }
+        lvl = lvl < 0 ? 0 : (lvl > 25 ? 25 : lvl);
+        var norm = lvl / 25;
+        var gamma = isDark ? Math.pow(norm, 0.90) : Math.pow(norm, 0.96);
+        var idx = Math.floor(gamma * rLen);
+        if (idx >= rLen) idx = rLen - 1;
+
+        var jx = 0;
+        var jy = 0;
+        if (infl > 0.01 && animate) {
+          jx = Math.sin(t * 42 + x * 12.7 + y * 7.3) * cellW * 0.50 * infl;
+          jy = Math.cos(t * 47 + y * 11.3 + x * 5.9) * cellH * 0.44 * infl;
+          var delta = Math.round(Math.sin(t * 30 + x * 9.1 - y * 13.7) * 2.4 * infl);
+          idx += delta;
+          if (idx < 0) idx = 0;
+          else if (idx >= rLen) idx = rLen - 1;
+        }
+
+        if (alphaScale < 0.99) ctx.globalAlpha = alphaScale;
+        ctx.fillText(ramp[idx], (x + 0.5) * cellW + jx, (y + 0.5) * cellH + jy);
+        if (alphaScale < 0.99) ctx.globalAlpha = 1;
+      }
+
+      function drawFrame(now) {
+        var t = (now - startTime) / 1000;
+        var animate = !motionQuery.matches;
+        var ramp = isDark ? RAMP_DARK : RAMP_LIGHT;
+        var rLen = ramp.length;
+
+        // Smooth hover energy envelope
+        var hoverTarget = hovering && mode === "ascii" && !transitioning ? 1 : 0;
+        hoverAmt += (hoverTarget - hoverAmt) * 0.18;
+        if (hoverAmt < 0.004) hoverAmt = 0;
+
+        ctx.clearRect(0, 0, cssW, cssH);
+
+        if (!transitioning) {
+          if (mode === "photo") {
+            if (imgReady) ctx.drawImage(img, 0, 0, cssW, cssH);
+            return;
+          }
+
+          ctx.font = fontStr;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = fgColor;
+
+          var aspect = cellH / cellW;
+          var rad = 13;
+
+          for (var y = 0; y < ROWS; y++) {
+            var shift = animate
+              ? Math.sin(y * 0.24 - t * 2.1) * 0.85 + Math.sin(y * 0.11 + t * 1.1) * 0.45
+              : 0;
+            for (var x = 0; x < COLS; x++) {
+              var infl = 0;
+              if (hoverAmt > 0) {
+                var dx = x - mouseX;
+                var dy = (y - mouseY) * aspect;
+                var distC = Math.sqrt(dx * dx + dy * dy);
+                if (distC < rad) {
+                  var q = 1 - distC / rad;
+                  infl = q * q * hoverAmt;
+                }
+              }
+              var sx = animate ? Math.round(x + shift) : x;
+              drawAsciiCell(x, y, sx, t, infl, ramp, rLen, 1);
+            }
+          }
+          return;
+        }
+
+        // Active radial cell-by-cell dissolve
+        var rawP = Math.min(1, (now - transStart) / DURATION);
+        var p = 0.5 - 0.5 * Math.cos(rawP * Math.PI);
+        var front = -0.07 + p * (1.0 + BAND + 0.14);
+        var toPhoto = targetMode === "photo";
+
+        var resolvedPath = new Path2D();
+        var hasResolved = false;
+
+        // Deferred ASCII draws so photo & color blocks draw in clean layers
+        var asciiQueue = [];
+
+        var oxPx = originX * cellW;
+        var oyPx = originY * cellH;
+        var cwPad = cellW + 0.6;
+        var chPad = cellH + 0.6;
+
+        for (var y = 0; y < ROWS; y++) {
+          var shift = Math.sin(y * 0.24 - t * 2.1) * 0.85 + Math.sin(y * 0.11 + t * 1.1) * 0.45;
+          var cy = (y + 0.5) * cellH;
+          var dyPx = cy - oyPx;
+          var rowOff = y * COLS;
+
+          for (var x = 0; x < COLS; x++) {
+            var idx = rowOff + x;
+            var cx = (x + 0.5) * cellW;
+            var dxPx = cx - oxPx;
+            var dist = Math.sqrt(dxPx * dxPx + dyPx * dyPx) / maxDistPx;
+            var ang = Math.atan2(dyPx, dxPx);
+            var waveOff =
+              Math.sin(ang * 5 - t * 6.0) * 0.030 +
+              Math.sin(ang * 3 + dist * 9 - t * 4.2) * 0.020 +
+              (cellRand[idx] - 0.5) * 0.055;
+            var u = dist + waveOff;
+            var delta = front - u;
+
+            if (toPhoto) {
+              if (delta >= BAND) {
+                resolvedPath.rect(x * cellW, y * cellH, cwPad, chPad);
+                hasResolved = true;
+              } else if (delta >= 0) {
+                if (cellKind[idx] > 0) {
+                  ctx.fillStyle = cellColor[idx];
+                  ctx.fillRect(x * cellW, y * cellH, cwPad, chPad);
+                  var bandT = delta / BAND;
+                  if (bandT < 0.38) {
+                    asciiQueue.push(x, y, x, 0.7, 1 - bandT / 0.38);
+                  }
+                }
+              } else {
+                var sx = Math.round(x + shift);
+                var preBuzz = delta > -0.10 ? (1 + delta / 0.10) * 0.75 : 0;
+                asciiQueue.push(x, y, sx, preBuzz, 1);
+              }
+            } else {
+              if (delta < 0) {
+                resolvedPath.rect(x * cellW, y * cellH, cwPad, chPad);
+                hasResolved = true;
+              } else if (delta < BAND) {
+                if (cellKind[idx] > 0) {
+                  ctx.fillStyle = cellColor[idx];
+                  ctx.fillRect(x * cellW, y * cellH, cwPad, chPad);
+                  var bandT = delta / BAND;
+                  if (bandT > 0.62) {
+                    asciiQueue.push(x, y, x, 0.7, (bandT - 0.62) / 0.38);
+                  }
+                }
+              } else {
+                var sx = Math.round(x + shift);
+                var postBuzz = delta < BAND + 0.10 ? (1 - (delta - BAND) / 0.10) * 0.65 : 0;
+                asciiQueue.push(x, y, sx, postBuzz, 1);
+              }
+            }
+          }
+        }
+
+        // Draw crisp resolved photo region in a single clipped drawImage call
+        if (hasResolved && imgReady) {
+          ctx.save();
+          ctx.clip(resolvedPath);
+          ctx.drawImage(img, 0, 0, cssW, cssH);
+          ctx.restore();
+        }
+
+        // Draw remaining ASCII cells on top
+        if (asciiQueue.length > 0) {
+          ctx.font = fontStr;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = fgColor;
+          for (var k = 0; k < asciiQueue.length; k += 5) {
+            drawAsciiCell(
+              asciiQueue[k],
+              asciiQueue[k + 1],
+              asciiQueue[k + 2],
+              t,
+              asciiQueue[k + 3],
+              ramp,
+              rLen,
+              asciiQueue[k + 4]
+            );
+          }
+        }
+
+        if (rawP >= 1) {
+          transitioning = false;
+          mode = targetMode;
+          frame.setAttribute("aria-pressed", mode === "photo" ? "true" : "false");
+          if (mode === "photo") {
+            drawStaticPhoto();
+          }
+        }
+      }
+
+      function loop(now) {
+        drawFrame(now);
+        if (transitioning || (mode === "ascii" && !motionQuery.matches)) {
+          rafId = requestAnimationFrame(loop);
+        } else {
+          rafId = null;
+        }
+      }
+
+      function ensureLoop() {
+        if (!rafId) {
+          rafId = requestAnimationFrame(loop);
+        }
+      }
+
+      function triggerDissolve(cx, cy) {
+        if (!imgReady) {
+          pendingClick = { x: cx, y: cy };
+          return;
+        }
+        var next = transitioning
+          ? (targetMode === "photo" ? "ascii" : "photo")
+          : (mode === "ascii" ? "photo" : "ascii");
+
+        if (motionQuery.matches) {
+          transitioning = false;
+          mode = next;
+          frame.setAttribute("aria-pressed", mode === "photo" ? "true" : "false");
+          drawFrame(performance.now());
+          return;
+        }
+
+        originX = cx;
+        originY = cy;
+        var oxPx = cx * cellW;
+        var oyPx = cy * cellH;
+        maxDistPx = Math.max(
+          Math.hypot(oxPx, oyPx),
+          Math.hypot(cssW - oxPx, oyPx),
+          Math.hypot(oxPx, cssH - oyPx),
+          Math.hypot(cssW - oxPx, cssH - oyPx),
+          1
+        );
+        targetMode = next;
+        transStart = performance.now();
+        transitioning = true;
+        ensureLoop();
+      }
+
+      function updatePointer(e) {
+        var rect = frame.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        mouseX = ((e.clientX - rect.left) / rect.width) * COLS;
+        mouseY = ((e.clientY - rect.top) / rect.height) * ROWS;
+      }
+
+      frame.addEventListener("pointerenter", function (e) {
+        if (e.pointerType === "touch") return;
+        hovering = true;
+        updatePointer(e);
+      });
+      frame.addEventListener("pointermove", function (e) {
+        if (e.pointerType === "touch") return;
+        hovering = true;
+        updatePointer(e);
+      });
+      frame.addEventListener("pointerleave", function () {
+        hovering = false;
+      });
+      frame.addEventListener("click", function (e) {
+        var rect = frame.getBoundingClientRect();
+        var cx = rect.width ? ((e.clientX - rect.left) / rect.width) * COLS : COLS * 0.5;
+        var cy = rect.height ? ((e.clientY - rect.top) / rect.height) * ROWS : ROWS * 0.5;
+        triggerDissolve(cx, cy);
+      });
+      frame.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          triggerDissolve(COLS * 0.5, ROWS * 0.5);
+        }
+      });
+
+      if (window.ResizeObserver) {
+        new ResizeObserver(resize).observe(frame);
+      } else {
+        window.addEventListener("resize", resize);
+      }
+
+      if (darkQuery.addEventListener) {
+        darkQuery.addEventListener("change", function () {
+          syncThemeColor();
+          if (!rafId) drawFrame(performance.now());
+        });
+      }
+      if (motionQuery.addEventListener) {
+        motionQuery.addEventListener("change", function () {
+          if (motionQuery.matches) {
+            if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+            drawFrame(performance.now());
+          } else if (mode === "ascii") {
+            ensureLoop();
+          }
+        });
+      }
+
+      syncThemeColor();
+      resize();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(function () {
+          if (!rafId) drawFrame(performance.now());
+        });
+      }
+      if (motionQuery.matches) {
+        drawFrame(performance.now());
+      } else {
+        ensureLoop();
+      }
+    })();
+  </script>
+</body>
+</html>

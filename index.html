@@ -12,20 +12,15 @@
 <body>
   <header class="site-nav">
     <strong><a href="index.html" style="color: inherit;">Alejandro</a></strong>
+    <nav class="nav-links">
+      <a href="index.html" aria-current="page">Posts</a>
+      <a href="about.html">About</a>
+    </nav>
   </header>
 
   <main>
-    <section class="intro">
-      <h1>Hi, I'm Alejandro.</h1>
-      <p>I am a software engineer specialized in Applied AI and Agent Evals. In my free time I am passionate about game development, data visualizations, and writing.</p>
-      <p>
-        You can write me at
-        <button type="button" class="copy-email" data-user="hi" data-domain="alegonza.dev" title="Click to copy email">hi[at]alegonza.dev</button><span class="copy-status" aria-live="polite"></span>.
-      </p>
-    </section>
-
     <section class="writing">
-      <h2>Writing</h2>
+      <h1>Posts</h1>
       <ul class="post-list">
         <li>
           <a href="posts/help-your-ai-agent-help-you.html">Help Your AI Agent Help You</a>
@@ -34,39 +29,5 @@
       </ul>
     </section>
   </main>
-
-  <script>
-    (function () {
-      var btn = document.querySelector(".copy-email");
-      var status = document.querySelector(".copy-status");
-      if (!btn) return;
-      var timer;
-
-      function showCopied() {
-        clearTimeout(timer);
-        status.textContent = " Copied";
-        timer = setTimeout(function () {
-          status.textContent = "";
-        }, 1800);
-      }
-
-      btn.addEventListener("click", function () {
-        var email = btn.dataset.user + "@" + btn.dataset.domain;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(email).then(showCopied);
-        } else {
-          var ta = document.createElement("textarea");
-          ta.value = email;
-          ta.style.position = "fixed";
-          ta.style.opacity = "0";
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand("copy");
-          document.body.removeChild(ta);
-          showCopied();
-        }
-      });
-    })();
-  </script>
 </body>
 </html>
